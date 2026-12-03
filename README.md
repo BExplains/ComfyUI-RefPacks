@@ -262,6 +262,20 @@ The scene container embeds the complete tensor data plus an ordered JSON manifes
 
 The application version **1.0.1** is separate from the on-disk format versions.
 
+### Named references and per-shot selection
+
+On **Add RefPack**, set the optional **alias** to a unique name such as `Mai`, `B`, `The Coffeeshop` or `Charleston` (without angle brackets). Then write a positive shot instruction such as:
+
+`<Mai> and <B> are in <The Coffeeshop>. <Mai> follows <Charleston>.`
+
+Aliases are case-insensitive, allow spaces, and stay attached to groups throughout the reference chain and bundle merges. Duplicate aliases (including case-only differences) and names reserved for numbered tags are rejected. Existing numbered tags still work. Alias fields are saved with the workflow; bundle files deliberately omit aliases, so loading a saved bundle does not restore them.
+
+Enable **use_only_referenced** on the H3 encoder to send only groups named in the positive shot prompt to H3. New nodes default to on. Older saved workflows without this setting load with filtering off; explicit saved choices are preserved. Selection happens against the full input chain before physical Picture/Video/Audio slots are reassigned; subject IDs remain stable. All entries in each selected group are included. Excluded groups contribute no reference conditioning or vision-encoding work, although upstream loading/preparation nodes still execute. Negative prompts do not select groups or expand aliases.
+
+Mention outfit aliases explicitly when filtering: Auto Outfit can only use a selected outfit. Raw structured prompts cannot be filtered and continue bypassing alias expansion when filtering is off. An untagged plain prompt selects no groups when filtering is on; misspelled or unknown tags raise an error rather than silently excluding the intended reference.
+
+**Inspect Refpacks** has the same toggle. Its report lists included/excluded groups and final tags; when filtering is enabled, its references and media outputs contain only the selected groups. Leave filtering off for a full-cast overview. This feature is H3 prompt compilation; shared Flux/LTX receivers do not expand these aliases.
+
 ## Compatibility
 
 | Scenario | Status |

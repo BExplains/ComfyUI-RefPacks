@@ -142,7 +142,7 @@ class BExplainsAddRefPack:
     def INPUT_TYPES(cls):
         return {"required": {"refpack": (PACK_TYPE,), "role": (list(ROLES),
                     {"tooltip": "character = person; item = object; subject = generic subject. These create subject definitions. motion/video require video references. H3 resolves Character/Item aliases to Subject IDs and Motion aliases to Video IDs. style = visual aesthetic, addressed as <Style N> by H3; reference = general-purpose pictures without prescribed semantics."})},
-                "optional": {"references": (SET_TYPE,)}}
+                "optional": {"references": (SET_TYPE,), "alias": ("STRING", {"default": "", "tooltip": "Optional unique name, e.g. Mai or The Coffeeshop. Use <Mai> in H3 shot prompts. Case-insensitive; omit angle brackets here. Stored in the workflow, not saved bundle files."})}}
     RETURN_TYPES = (SET_TYPE,)
     RETURN_NAMES = ("references",)
     FUNCTION = "add"
@@ -150,10 +150,10 @@ class BExplainsAddRefPack:
 
     DESCRIPTION = "Append saved or temporary references. Use role reference for general-purpose pictures: style, objects, lighting or any other use. They become <Picture N> without prescribed semantics. Character, Item and Motion have their own alias counters. Subject IDs are shared across subject, character and item groups and remain stable when more packs are appended."
 
-    def add(self, refpack, role, role_id=0, references=None):
+    def add(self, refpack, role, role_id=0, references=None, alias=""):
         # Accept a stale role_id keyword from old API prompts for compatibility,
         # but never use it: all IDs exposed by this node are automatically assigned.
-        return (add_pack(refpack,references,role,0),)
+        return (add_pack(refpack,references,role,0,alias=alias),)
 
 
 class BExplainsMergeRefPackBundles:

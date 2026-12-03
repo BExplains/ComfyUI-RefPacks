@@ -88,7 +88,7 @@ def save_references(references, destination, overwrite=False):
     stored = {k: v for k, v in references.items() if k != "groups"}
     stored["groups"] = []
     for gi, group in enumerate(references["groups"]):
-        saved_group = {k: v for k, v in group.items() if k != "entries"}
+        saved_group = {k: v for k, v in group.items() if k not in ("entries", "alias")}
         saved_group["entries"] = []
         for ei, entry in enumerate(group["entries"]):
             record = {k: v for k, v in entry.items() if k not in TENSOR_FIELDS}

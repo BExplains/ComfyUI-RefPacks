@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0 — 2026-12-03
+
+- Add workflow-only aliases to Add RefPack; preserve aliases across reference chains and merges, reject duplicates, and omit aliases from saved bundles.
+- Add H3 filtering by positive shot prompt, with alias resolution before native slot remapping and matching filtered inspector outputs.
+
+- Match aliases and numbered tags case-insensitively. Use readable English socket and control labels.
+- Default Use Only Referenced Packs on for new nodes; preserve saved choices and turn it off when loading older workflows without the setting.
+
 ## 1.2.0 — 2026-11-25
 
 - Add Merge RefPack Bundles with two initial inputs and expanding slots for up to 64 bundles. Merge in slot order, retain cached media and group metadata, and resolve role/subject ID collisions without modifying the inputs.

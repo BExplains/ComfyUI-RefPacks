@@ -1,5 +1,6 @@
 """Shared RefPack container, metadata and reference grouping."""
 import math
+import re
 import torch
 
 FORMAT = "bexplains.refpack"
@@ -83,7 +84,22 @@ def subject_numbers(references):
     return numbers
 
 
-def add_pack(pack, references=None, role="subject", role_id=0):
+def validate_aliases(references):
+    used = set()
+    for group in references.get("groups", []):
+        alias = group.get("alias", "")
+        if not isinstance(alias, str):
+            raise ValueError("Reference aliases must be text.")
+        if not alias:
+            continue
+        if alias != alias.strip() or any(c in alias for c in "<>\n\r") or re.fullmatch(r"(?:Subject|Character|Item|Picture|Video|Audio|Motion|Outfit|Location|Style)\s+(?:\d+|N)", alias, re.I):
+            raise ValueError(f"Invalid or reserved reference alias: {alias!r}. Enter a name without angle brackets.")
+        if alias.casefold() in used:
+            raise ValueError(f"Duplicate reference alias: <{alias}>. Use a unique alias for each group.")
+        used.add(alias.casefold())
+
+
+def add_pack(pack, references=None, role="subject", role_id=0, alias=""):
     references = references or empty_set()
     if pack is None:  # disabled optional file loader
         return references
@@ -109,6 +125,9 @@ def add_pack(pack, references=None, role="subject", role_id=0):
     if role in SUBJECT_ROLES:
         group["subject_id"] = role_id if role == "subject" else next(i for i in range(1, len(subjects) + 2) if i not in subjects)
     groups = list(references["groups"]) + [group]
+    if alias.strip():
+        group["alias"] = alias.strip()
+    validate_aliases({"groups": groups})
     has_video = any(e["kind"] in ("video", "audio") for g in groups for e in g["entries"])
     families = {g.get("target", g["source_target"]) for g in groups}
     if all(t in ("h3", "h3_image", "h3_video") for t in families):
@@ -123,6 +142,7 @@ def validate_references(references):
     """Validate an assembled set without changing its group order or role IDs."""
     if not isinstance(references, dict) or not isinstance(references.get("groups"), list) or not references["groups"]:
         raise ValueError("Add at least one reference pack before saving a reference set.")
+    validate_aliases(references)
     seen = set()
     for group in references["groups"]:
         if not isinstance(group, dict) or not isinstance(group.get("name"), str):
