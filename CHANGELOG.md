@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.1 — 2026-12-04
+
+- Reserve native H3 control names `d`, `/d`, `scenetrans` and `cutoff` case-insensitively so they cannot be used as reference aliases, including by encoding nodes consuming existing reference sets.
+- Pair with MiniMax H3 RefPacks 1.3.1 to preserve these control tags during prompt compilation and reference filtering.
+
 ## 1.3.0 — 2026-12-03
 
 - Add workflow-only aliases to Add RefPack; preserve aliases across reference chains and merges, reject duplicates, and omit aliases from saved bundles.

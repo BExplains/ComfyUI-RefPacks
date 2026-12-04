@@ -7,6 +7,8 @@ FORMAT = "bexplains.refpack"
 VERSION = 1
 ROLES = ("subject", "character", "item", "video", "motion", "outfit", "location", "reference", "audio", "style")
 SUBJECT_ROLES = ("subject", "character", "item")
+# Native H3 prompt controls must never be claimed by workflow reference aliases.
+H3_CONTROL_TAG_NAMES = frozenset(("d", "/d", "scenetrans", "cutoff"))
 
 
 def validate_tensor(z, label="latent"):
@@ -92,7 +94,7 @@ def validate_aliases(references):
             raise ValueError("Reference aliases must be text.")
         if not alias:
             continue
-        if alias != alias.strip() or any(c in alias for c in "<>\n\r") or re.fullmatch(r"(?:Subject|Character|Item|Picture|Video|Audio|Motion|Outfit|Location|Style)\s+(?:\d+|N)", alias, re.I):
+        if alias != alias.strip() or any(c in alias for c in "<>\n\r") or alias.casefold() in H3_CONTROL_TAG_NAMES or re.fullmatch(r"(?:Subject|Character|Item|Picture|Video|Audio|Motion|Outfit|Location|Style)\s+(?:\d+|N)", alias, re.I):
             raise ValueError(f"Invalid or reserved reference alias: {alias!r}. Enter a name without angle brackets.")
         if alias.casefold() in used:
             raise ValueError(f"Duplicate reference alias: <{alias}>. Use a unique alias for each group.")

@@ -1,12 +1,14 @@
 # BExplains RefPacks
 
+Video introductions and tutorials: [Bjørn Furuknap on YouTube](https://youtube.com/@furuknap).
+
 **Prepare references once, save them as reusable assets, and reuse a complete scene setup across shots.**
 
 RefPacks stores cached image, video and audio reference data together with the metadata needed to use it again. Save individual assets, assign roles such as Character, Item or Motion, and save the whole assembled reference set as a single file.
 
 This is the shared package. Model-specific preparation and prompting belong in separate collections, starting with **[MiniMax H3 RefPacks](https://github.com/BExplains/ComfyUI-MiniMax-H3-RefPacks)**. Installing the H3 collection is optional unless you want to use H3 nodes or workflows.
 
-**Version 1.0.1.** The included Flux 2 and LTXV 0.9.8 adapters are **experimental testing integrations, not officially supported model integrations**. Publishing the shared package does not change their validation status.
+**Version 1.3.1.** The included Flux 2 and LTXV 0.9.8 adapters are **experimental testing integrations, not officially supported model integrations**. Publishing the shared package does not change their validation status.
 
 ## Contents
 
@@ -267,6 +269,8 @@ The application version **1.0.1** is separate from the on-disk format versions.
 On **Add RefPack**, set the optional **alias** to a unique name such as `Mai`, `B`, `The Coffeeshop` or `Charleston` (without angle brackets). Then write a positive shot instruction such as:
 
 `<Mai> and <B> are in <The Coffeeshop>. <Mai> follows <Charleston>.`
+
+Official H3 controls `<d>`, `</d>`, `<scenetrans>` and `<cutoff>` pass through unchanged and do not select reference groups. Their names (`d`, `/d`, `scenetrans`, `cutoff`) are reserved as aliases, including case variants. References inside dialogue still resolve normally, for example `<d>Hello <Mai></d>`. Other unknown tags still raise an error.
 
 Aliases are case-insensitive, allow spaces, and stay attached to groups throughout the reference chain and bundle merges. Duplicate aliases (including case-only differences) and names reserved for numbered tags are rejected. Existing numbered tags still work. Alias fields are saved with the workflow; bundle files deliberately omit aliases, so loading a saved bundle does not restore them.
 
