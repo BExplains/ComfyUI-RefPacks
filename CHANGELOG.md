@@ -1,23 +1,14 @@
 # Changelog
 
-## Unreleased
+## 1.4.0 — unreleased
 
-- Add Prepare RefPack to producer context menus, Viewer headers and missing unsaved-chain messages. Queue only the selected producer and its upstream dependencies through ComfyUI, without marking encoders as output nodes or queuing downstream generation.
-
-- Play video in the Viewer: loop cached frames at their sampled timestamps, or use an Inspect node's existing VAE-decoded output for an on-demand local MP4 preview. Preserve saved reference pixels and node outputs, and keep decoded tensors weakly referenced.
-
-- Make the top-toolbar launcher an icon-only monochrome RefPacks menu with a single Viewer action.
-
-- Use the official RefPacks artwork for the Viewer header, toolbar launcher, dialog and node title buttons. Bundle vector variants locally and prepare the shared Registry icon URL for launch.
-
-- Name the local interface RefPack Viewer consistently. Allow dragging and resizing its dialog within the browser window and dismissing it with an outside click.
-
-- Inspect connected Add RefPack and Merge Bundle chains before execution when their packs are saved. List packs in chain order, provide a grouped thumbnail overview and pack selection, and identify the group added at the inspected node. Reuse cached execution UI data after frontend reloads and explain missing unsaved outputs.
-
-- Add a RefPacks top-toolbar launcher to open the inspector without adding a node.
-
-- Add an in-ComfyUI RefPack inspector with title-corner buttons, a node context menu and a menu command. Open selected saved packs without execution and inspect other nodes' last executed reference data.
-- Support browser-local drag and drop, cached image/video previews, metadata, tensor inventory and diagnostics without external services. Read server data on demand without retaining tensor allocations or changing saved formats and node sockets.
+- Add RefPack Viewer inside ComfyUI, with an icon-only toolbar menu and node launch buttons. Move and resize its dialog, or dismiss it by clicking outside, pressing Escape or choosing Close.
+- View saved assets, bundles and dropped files with grouped media previews, metadata, tensor inventories and diagnostics. Dropped files remain in the browser; node data comes from the local ComfyUI server.
+- Preview connected Add RefPack and Merge Bundle chains, list packs in order, focus individual groups and identify the pack added at the inspected node. Saved-file chains work before execution.
+- Add Prepare RefPack for unsaved encoder outputs. Queue the producer and its required upstream inputs without queuing downstream conditioning, sampling or saving, and refresh the Viewer when ready.
+- Play sampled cached video frames at their timestamps, or use an Inspect node's existing visual-VAE output for an on-demand local MP4 preview. Keep decoded tensors weakly referenced and preserve original reference pixels.
+- Bundle official RefPacks SVG artwork for the interface and light/dark README logos. Configure the shared Registry icon URL for both packages.
+- Preserve version-1 pack and bundle formats, node IDs, existing sockets, widget ordering and normal Run behavior. No hosted Viewer service is required.
 
 ## 1.3.1 — 2026-12-04
 

@@ -1,4 +1,75 @@
-# Validation — working tree (inspector media outputs)
+# Validation — 1.4.0 release preparation
+
+Fresh automated checks on 2026-12-08, before publication:
+
+| Check | Result |
+| --- | --- |
+| Shared Python suite | 127 run: 122 passed, 5 optional native-source checks skipped |
+| H3 Python suite | 6 passed |
+| Viewer parser and preparation tests | 10 run: 9 passed, 1 optional real-asset fixture skipped |
+| Viewer interface regression script | Passed |
+| Merge Bundle frontend regression script | Passed |
+| H3 image-input frontend regression script | Passed |
+| Python source parsing, JavaScript module syntax, version agreement | Passed |
+
+The Python suites use real CPU tensors with recording ComfyUI/model interfaces.
+The MP4 route test uses actual PyAV encoding and decoding, checks frame count and
+rate, and verifies that the original frame tensor is unchanged. Optional skipped
+comparisons require `REFPACKS_NATIVE_AUDIO_SOURCE`, `REFPACKS_NATIVE_H3_VAE_SOURCE`,
+`REFPACKS_NATIVE_FLUX_SOURCE`, or `H3_NATIVE_SOURCE`. The optional browser-parser
+fixture requires `REFPACK_QA`.
+
+## Browser and local ComfyUI checks during 1.4.0 development
+
+- Opened real saved RefPacks and a connected two-pack chain without executing it;
+  checked grouped previews, pack selection and the added-pack marker.
+- Checked the monochrome toolbar menu, branded node buttons, movable/resizable
+  dialog, outside-click dismissal and local file selection.
+- Played a synthetic 48-frame VAE-output sequence in the native browser player at
+  24 fps and verified sampled-frame playback and switching back to cached pixels.
+- Ran standalone H3 image preparation through the normal ComfyUI queue using a
+  CPU recording VAE. The encoder and its upstream inputs executed; a connected
+  downstream failure-trap node was absent from the submitted job. The Viewer
+  opened the resulting unsaved pack.
+
+These local checks used ComfyUI 0.47.5 and frontend 1.61.15. They establish UI,
+queue integration and synthetic playback behavior, not reconstruction or
+sampling quality with pretrained model weights. GPU generation and model quality
+were not verified by these checks. Flux 2 and LTXV remain experimental.
+
+## Repeat the automated checks
+
+Use a ComfyUI Python environment with torch, safetensors and aiohttp. PyAV,
+supplied by ComfyUI, is used for the decoded-video route test. Run from the common
+parent of both source checkouts:
+
+```sh
+python -m unittest discover -s ComfyUI-RefPacks/tests -v
+python -m unittest discover -s ComfyUI-MiniMax-H3-RefPacks/tests -v
+node --test ComfyUI-RefPacks/tests/test_prepare.mjs ComfyUI-RefPacks/tests/test_viewer_parser.mjs
+node ComfyUI-RefPacks/tests/test_viewer_frontend.cjs
+node ComfyUI-RefPacks/tests/test_merge_bundles_frontend.cjs
+node ComfyUI-MiniMax-H3-RefPacks/tests/test_image_inputs_frontend.cjs
+```
+
+## Release preparation and publication order
+
+This is local preparation only: no Git tag, push, GitHub release or Registry
+publication has been performed. Package versions are 1.4.0; asset and bundle
+container formats remain version 1. Update shared RefPacks before the H3 companion.
+The H3 companion requires shared RefPacks 1.4.0 or newer for the Viewer integration.
+
+Before publishing Registry metadata, make the shared repository's
+`web/brand/refpacks-icon-color.svg` available at the configured public main-branch
+URL. Both Registry entries refer to that asset; the Viewer uses bundled local
+artwork. Live Registry security processing has not been run for these archives.
+
+## Historical evidence
+
+The record below predates 1.4.0. Its older counts, versions and source hashes are
+historical evidence, not additional results from the fresh checks above.
+
+## Historical record — inspector media outputs
 
 101 CPU tests passed with real PyTorch tensors and safetensors serialization.
 ComfyUI encoders/model interfaces use recording doubles; no pretrained weights

@@ -21,7 +21,7 @@ else:
         register_routes()
 
 WEB_DIRECTORY = "./web"
-__version__ = "1.3.1"
+__version__ = "1.4.0"
 __all__ = ["NODE_CLASS_MAPPINGS", "NODE_DISPLAY_NAME_MAPPINGS", "WEB_DIRECTORY"]
 
 # Keep imports stable when ComfyUI loads this folder under a generated module name.

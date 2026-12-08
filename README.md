@@ -13,7 +13,7 @@ RefPacks stores cached image, video and audio reference data together with the m
 
 This is the shared package. Model-specific preparation and prompting belong in separate collections, starting with **[MiniMax H3 RefPacks](https://github.com/BExplains/ComfyUI-MiniMax-H3-RefPacks)**. Installing the H3 collection is optional unless you want to use H3 nodes or workflows.
 
-**Version 1.3.1.** The included Flux 2 and LTXV 0.9.8 adapters are **experimental testing integrations, not officially supported model integrations**. Publishing the shared package does not change their validation status.
+**Version 1.4.0.** The included Flux 2 and LTXV 0.9.8 adapters are **experimental testing integrations, not officially supported model integrations**. Publishing the shared package does not change their validation status.
 
 ## Contents
 
@@ -328,7 +328,7 @@ Individual assets contain cached tensors and metadata such as `target`, `source_
 
 The scene container embeds the complete tensor data plus an ordered JSON manifest, including collection name, group names, roles, IDs, encoder provenance, source labels and entry metadata. No ZIP extraction, external pack links or separate sidecar file is needed. Tensors are saved losslessly on CPU without pickle.
 
-The application version **1.0.1** is separate from the on-disk format versions.
+The application version **1.4.0** is separate from the on-disk format versions.
 
 ### Named references and per-shot selection
 
@@ -414,9 +414,9 @@ Yes. Connect the loaded set to another Add RefPack node. Existing groups and sub
 
 Yes, through an appropriate image preparation node. A sheet remains one reference image; it is not automatically split into separate crops.
 
-### Are Flux 2 and LTXV officially supported now that this is 1.0.0?
+### Are Flux 2 and LTXV officially supported?
 
-No. They remain experimental testing targets. Version 1.0.0 publishes the package; it does not establish validated production support for those model integrations.
+No. They remain experimental testing targets. The 1.4.0 Viewer release does not establish validated production support for those model integrations.
 
 ### Can future model collections share these files?
 
@@ -452,7 +452,8 @@ Released under the [MIT License](LICENSE). Model weights and third-party depende
 ### Brand assets and Registry metadata
 
 Bundled SVG files in `web/brand` are copies of the official RefPacks artwork.
-Use the square colour icon for launch controls and Registry listings, and a
+Use the square colour icon for node controls and Registry listings, the monochrome
+icon for the top-toolbar menu, and a
 wordmark with suitable contrast for the background. Both packages use the same
 Registry icon URL. Before applying that metadata at launch, publish the shared
 `web/brand/refpacks-icon-color.svg` asset at the configured public URL and verify
