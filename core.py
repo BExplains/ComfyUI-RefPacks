@@ -19,6 +19,42 @@ def validate_tensor(z, label="latent"):
     return z
 
 
+# LOCAL PATCH (2026-12-08, jjdejong): optional per-image labels ("left hand", "earrings", "back view"),
+# stored on each entry and saved like any other entry field. Receivers may use them to say what each
+# picture shows; packs without labels are unchanged.
+LABEL_MAX = 80
+
+
+def validate_label(label):
+    if not isinstance(label, str):
+        raise ValueError("A reference label must be text.")
+    if label != label.strip() or len(label) > LABEL_MAX or any(c in label for c in "<>\n\r"):
+        raise ValueError(f"Invalid reference label {label!r}: use one line of at most {LABEL_MAX} characters, "
+                         "without angle brackets or surrounding spaces.")
+    return label
+
+
+def set_labels(pack, text):
+    """A copy of the pack with one label per line of text, in entry order; an empty line clears that entry's label."""
+    validate_pack(pack)
+    lines = [line.strip() for line in (text or "").splitlines()]
+    while lines and not lines[-1]:
+        lines.pop()
+    if len(lines) > len(pack["entries"]):
+        raise ValueError(f"{len(lines)} labels for {len(pack['entries'])} reference(s) in {pack.get('name', 'this pack')}. "
+                         "Write one label per line, in the pack's image order.")
+    entries = []
+    for i, entry in enumerate(pack["entries"]):
+        entry = dict(entry)
+        if i < len(lines):
+            if lines[i]:
+                entry["label"] = validate_label(lines[i])
+            else:
+                entry.pop("label", None)
+        entries.append(entry)
+    return validate_pack({**pack, "entries": entries})
+
+
 def validate_pack(pack, require_vision=True):
     if not isinstance(pack, dict) or pack.get("format") != FORMAT or pack.get("version") != VERSION:
         raise ValueError("Not a supported BExplains RefPack.")
@@ -28,6 +64,8 @@ def validate_pack(pack, require_vision=True):
     if not isinstance(entries, list) or not entries:
         raise ValueError("A RefPack must contain at least one reference.")
     for e in entries:
+        if "label" in e:
+            validate_label(e["label"])
         if e.get("kind") == "audio":
             validate_tensor(e.get("audio_latent"), "audio latent")
             continue
