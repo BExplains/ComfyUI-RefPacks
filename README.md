@@ -221,6 +221,7 @@ Both VAE inputs are optional. Leave them disconnected for metadata-only inspecti
 | `location` | Images | Environment or architecture reference |
 | `style` | Images | Visual aesthetic, colors, lighting and rendering style; addressed as `<Style n>` in H3 |
 | `pose` | Images | A body pose to transfer (body arrangement, contacts, balance); addressed as `<Pose n>` in H3 |
+| `keyframe` | Images | Concrete frames of the clip: the first frame, last frame or a keyframe of a shot. Give each image its position with Label RefPack Images (`first`, `last of shot 2`, `keyframe of shot 1: …`); addressed as `<Keyframe n>` in H3 |
 | `reference` | Images or other valid pack entries | General reference material without a prescribed subject definition |
 | `video` | Video | General source-video reference |
 | `motion` | Video | Motion, poses and temporal structure |

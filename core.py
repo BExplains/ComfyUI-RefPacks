@@ -5,7 +5,7 @@ import torch
 
 FORMAT = "bexplains.refpack"
 VERSION = 1
-ROLES = ("subject", "character", "item", "video", "motion", "outfit", "location", "reference", "audio", "style", "pose")
+ROLES = ("subject", "character", "item", "video", "motion", "outfit", "location", "reference", "audio", "style", "pose", "keyframe")
 SUBJECT_ROLES = ("subject", "character", "item")
 # Native H3 prompt controls must never be claimed by workflow reference aliases.
 H3_CONTROL_TAG_NAMES = frozenset(("d", "/d", "scenetrans", "cutoff"))
@@ -132,7 +132,7 @@ def validate_aliases(references):
             raise ValueError("Reference aliases must be text.")
         if not alias:
             continue
-        if alias != alias.strip() or any(c in alias for c in "<>\n\r") or alias.casefold() in H3_CONTROL_TAG_NAMES or re.fullmatch(r"(?:Subject|Character|Item|Picture|Video|Audio|Motion|Outfit|Location|Style|Pose)\s+(?:\d+|N)", alias, re.I):
+        if alias != alias.strip() or any(c in alias for c in "<>\n\r") or alias.casefold() in H3_CONTROL_TAG_NAMES or re.fullmatch(r"(?:Subject|Character|Item|Picture|Video|Audio|Motion|Outfit|Location|Style|Pose|Keyframe)\s+(?:\d+|N)", alias, re.I):
             raise ValueError(f"Invalid or reserved reference alias: {alias!r}. Enter a name without angle brackets.")
         if alias.casefold() in used:
             raise ValueError(f"Duplicate reference alias: <{alias}>. Use a unique alias for each group.")
@@ -154,7 +154,7 @@ def _add_pack_metadata(pack, references=None, role="subject", role_id=0, alias="
         return references
     if role not in ROLES:
         raise ValueError("Unknown reference role.")
-    if role in ("subject", "character", "item", "outfit", "location", "style", "pose") and any(e["kind"] != "image" for e in pack["entries"]):
+    if role in ("subject", "character", "item", "outfit", "location", "style", "pose", "keyframe") and any(e["kind"] != "image" for e in pack["entries"]):
         raise ValueError(f"A {role} pack must contain images, not a video.")
     if role in ("video", "motion") and any(e["kind"] != "video" for e in pack["entries"]):
         raise ValueError(f"The {role} role requires video references.")
