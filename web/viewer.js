@@ -1,5 +1,6 @@
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
+import { prepareRefPack } from "./viewer/prepare.mjs";
 
 let dialog;
 let toolbarButton;
@@ -127,7 +128,9 @@ function chainRecipe(node, kind = "bundle", ancestors = new Set()) {
   }
   const item = nodeSnapshots(node).find(item => item.direction !== "Input" && (!item.kind || item.kind === kind));
   if (item) return { op: "snapshot", token: item.token };
-  throw new Error(`Execute ${node.title} first so its unsaved RefPack is available. No generation is started by the viewer.`);
+  const error = new Error(`Prepare ${node.title} first so its unsaved RefPack is available.`);
+  if (node._refpacksCanPrepare) error.prepareNode = node;
+  throw error;
 }
 
 function addToolbarLauncher() {
@@ -184,7 +187,7 @@ function addToolbarLauncher() {
   anchor.before(toolbarButton);
 }
 
-function showViewer(node, file) {
+function showViewer(node, file, prepare = false) {
   dialog?.close();
   const modal = document.createElement("dialog");
   dialog = modal;
@@ -208,6 +211,26 @@ function showViewer(node, file) {
   const filename = node?.widgets?.find(w => w.name === "filename")?.value;
   const type = node?.comfyClass;
   let chainStatus;
+  function preparationButton(target) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "Prepare RefPack";
+    button.title = "Run this encoder and its required upstream inputs. Downstream nodes are not queued.";
+    button.onclick = async () => {
+      button.disabled = true;
+      button.textContent = "Preparing…";
+      title.textContent = `RefPack Viewer · preparing ${target.title} and its required inputs…`;
+      try {
+        await prepareRefPack(target, app, api);
+        if (modal.isConnected) showViewer(node);
+      } catch (error) {
+        title.textContent = `RefPack preparation failed · ${error.message}`;
+        button.disabled = false;
+        button.textContent = "Retry preparation";
+      }
+    };
+    return button;
+  }
   if (["BExplainsAddRefPack", "BExplainsMergeRefPackBundles"].includes(type)) {
     title.textContent = `RefPack Viewer · reference chain · ${node.title}`;
     frame.hidden = true;
@@ -235,6 +258,7 @@ function showViewer(node, file) {
       frame.style.display = "block";
     }).catch(error => {
       status.textContent = `Reference chain unavailable\n\n${error.message}`;
+      if (error.prepareNode) status.append(preparationButton(error.prepareNode));
     });
   } else if (["BExplainsLoadRefPack", "BExplainsLoadRefPacksReferences"].includes(type) && typeof filename === "string" && filename) {
     title.textContent = `RefPack Viewer · ${filename}`;
@@ -251,9 +275,11 @@ function showViewer(node, file) {
     bar.append(select);
     open(new URLSearchParams({ token: select.value }));
   } else {
-    if (node) title.textContent = `RefPack Viewer · execute ${node.title} first, or drop a file below`;
+    if (node) title.textContent = `RefPack Viewer · prepare ${node.title} first, or drop a file below`;
     open();
   }
+  const prepareButton = node?._refpacksCanPrepare ? preparationButton(node) : null;
+  if (prepareButton) bar.append(prepareButton);
   bar.append(close);
   modal.append(bar);
   if (chainStatus) modal.append(chainStatus);
@@ -269,6 +295,7 @@ function showViewer(node, file) {
   });
   document.body.append(modal);
   modal.showModal();
+  if (prepare && prepareButton) prepareButton.onclick();
 }
 
 app.registerExtension({
@@ -290,6 +317,8 @@ app.registerExtension({
   },
   beforeRegisterNodeDef(nodeType, data) {
     if (!data.input?.hidden?.refpacks_viewer_id) return;
+    nodeType.prototype._refpacksCanPrepare = Boolean(data.output?.includes("BEXPLAINS_REFPACK") &&
+      !data.output_node && data.name !== "BExplainsLoadRefPack");
     const created = nodeType.prototype.onNodeCreated;
     nodeType.prototype.onNodeCreated = function() {
       const result = created?.apply(this, arguments);
@@ -344,6 +373,7 @@ app.registerExtension({
     nodeType.prototype.getExtraMenuOptions = function(_, options) {
       const result = menu?.apply(this, arguments);
       options.push({ content: "Open RefPack Viewer…", callback: () => showViewer(this) });
+      if (this._refpacksCanPrepare) options.push({ content: "Prepare RefPack", callback: () => showViewer(this, undefined, true) });
       return result;
     };
   },

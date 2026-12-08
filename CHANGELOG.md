@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add Prepare RefPack to producer context menus, Viewer headers and missing unsaved-chain messages. Queue only the selected producer and its upstream dependencies through ComfyUI, without marking encoders as output nodes or queuing downstream generation.
+
 - Play video in the Viewer: loop cached frames at their sampled timestamps, or use an Inspect node's existing VAE-decoded output for an on-demand local MP4 preview. Preserve saved reference pixels and node outputs, and keep decoded tensors weakly referenced.
 
 - Make the top-toolbar launcher an icon-only monochrome RefPacks menu with a single Viewer action.

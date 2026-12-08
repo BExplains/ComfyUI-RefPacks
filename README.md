@@ -269,6 +269,14 @@ must have executed once; a missing output produces an explanation rather than an
 empty viewer. This preview reads current saved-file selections and roles, with
 last executed results for unsaved producers, and never queues generation.
 
+For an unsaved encoder output, choose **Prepare RefPack** from the encoder's
+context menu or its Viewer header. The missing-pack message in an Add RefPack
+chain also offers this action. It queues that encoder and its required upstream
+inputs, then refreshes the Viewer. Downstream Add, conditioning, sampling and
+saving nodes are not queued. Preparation may load and run the connected VAE.
+The action currently supports encoders in the main workflow, outside subgraphs.
+It does not save the pack or add nodes to the workflow.
+
 Drag a `.safetensors` file onto ComfyUI or into the modal to inspect it without
 uploading or saving it. The monochrome **RefPacks** icon beside the top toolbar
 controls opens a menu; choose **Viewer** to open it without a node.

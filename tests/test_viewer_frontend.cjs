@@ -10,6 +10,7 @@ const menus = [];
 let toolbarButton;
 let chainRequest;
 let chainResponseStatus = 200;
+let preparedNode;
 const cachedOutputs = {};
 const documentListeners = {};
 const viewportListeners = new Set();
@@ -63,6 +64,10 @@ vm.runInNewContext(code, {
     },
   },
   document, window, URLSearchParams, URL,
+  async prepareRefPack(node) {
+    preparedNode = node;
+    node._refpacksViewer = [{ token: 'prepared', direction: 'Output', kind: 'asset' }];
+  },
   Image: class {
     complete = true;
     naturalWidth = 400;
@@ -224,8 +229,22 @@ async function testChain() {
   delete cachedOutputs[99];
   add2.onTitleButtonClick({ name: 'refpacks_viewer' });
   await new Promise(setImmediate);
-  assert.match(elements.at(-1).children[1].textContent, /Execute .* first/);
+  assert.match(elements.at(-1).children[1].textContent, /Prepare .* first/);
   assert.equal(elements.at(-1).children[2].hidden, true);
+  load2._refpacksCanPrepare = true;
+  add2.onTitleButtonClick({ name: 'refpacks_viewer' });
+  await new Promise(setImmediate);
+  const action = elements.at(-1).children[1].children[0];
+  assert.equal(action.textContent, 'Prepare RefPack');
+  await action.onclick();
+  await new Promise(setImmediate);
+  assert.equal(preparedNode, load2);
+  assert.equal(chainRequest.recipe.pack.token, 'prepared');
+  const encoder = new Node();
+  encoder._refpacksCanPrepare = true;
+  const prepareOptions = [];
+  encoder.getExtraMenuOptions(null, prepareOptions);
+  assert.equal(prepareOptions[1].content, 'Prepare RefPack');
   console.log('Viewer launchers, connected chains, added-pack focus, restored snapshots and unavailable outputs passed.');
 }
 testChain().catch(error => { console.error(error); process.exitCode = 1; });
