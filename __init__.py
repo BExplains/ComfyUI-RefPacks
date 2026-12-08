@@ -8,6 +8,17 @@ if canonical is not None and canonical is not sys.modules[__name__]:
 else:
     sys.modules["bexplains_refpacks"] = sys.modules[__name__]
     from .nodes import NODE_CLASS_MAPPINGS, NODE_DISPLAY_NAME_MAPPINGS
+    from .viewer import install_node_viewers
+    install_node_viewers(NODE_CLASS_MAPPINGS)
+    # CPU consumers do not run a ComfyUI HTTP server.
+    try:
+        import server
+    except ModuleNotFoundError as error:
+        if error.name != "server":
+            raise
+    else:
+        from .viewer_server import register_routes
+        register_routes()
 
 WEB_DIRECTORY = "./web"
 __version__ = "1.3.1"

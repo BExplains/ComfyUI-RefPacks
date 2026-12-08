@@ -15,3 +15,4 @@ Repository = "https://github.com/BExplains/ComfyUI-RefPacks"
 [tool.comfy]
 PublisherId = "bexplains"
 DisplayName = "BExplains RefPacks"
+Icon = "https://raw.githubusercontent.com/BExplains/ComfyUI-RefPacks/main/web/brand/refpacks-icon-color.svg"

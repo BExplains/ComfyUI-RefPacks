@@ -106,6 +106,14 @@ def add_pack(pack, references=None, role="subject", role_id=0, alias=""):
     if pack is None:  # disabled optional file loader
         return references
     validate_pack(pack)
+    return _add_pack_metadata(pack, references, role, role_id, alias)
+
+
+def _add_pack_metadata(pack, references=None, role="subject", role_id=0, alias=""):
+    """Assign group metadata after tensor validation, or for read-only inspection."""
+    references = references or empty_set()
+    if pack is None:
+        return references
     if role not in ROLES:
         raise ValueError("Unknown reference role.")
     if role in ("subject", "character", "item", "outfit", "location", "style") and any(e["kind"] != "image" for e in pack["entries"]):
@@ -181,6 +189,11 @@ def merge_bundles(bundles):
         raise ValueError("Connect at least two RefPack bundles to merge.")
     for bundle in bundles:
         validate_references(bundle)
+    return validate_references(_merge_bundle_metadata(bundles))
+
+
+def _merge_bundle_metadata(bundles):
+    """The common ordered ID allocation for validated bundles and inspection."""
     result = _copy_metadata(bundles[0])
     result["groups"] = []
     result["merged_from"] = [
@@ -224,4 +237,4 @@ def merge_bundles(bundles):
         result["target"] = "h3_video" if has_video else "h3"
     else:
         result["target"] = next(iter(families)) if len(families) == 1 else "mixed"
-    return validate_references(result)
+    return result

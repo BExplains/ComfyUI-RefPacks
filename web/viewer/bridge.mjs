@@ -1,0 +1,29 @@
+// A File-like source backed by byte reads from this same ComfyUI installation.
+export async function nodeFile(query) {
+  const source = new URLSearchParams(query);
+  for (const key of [...source.keys()]) if (!["kind", "filename", "token"].includes(key)) source.delete(key);
+  if (!["kind", "token"].some(key => source.has(key))) return;
+  const root = new URL("../inspect/", location.href);
+  async function request(path, params) {
+    const response = await fetch(new URL(path + "?" + params, root), { cache: "no-store" });
+    if (!response.ok) throw new Error(await response.text());
+    return response;
+  }
+  const info = await (await request("info", source)).json();
+  return {
+    ...info,
+    async video(entry) {
+      const params = new URLSearchParams(source);
+      params.set("entry", entry);
+      return (await request("video", params)).blob();
+    },
+    slice(start, end) {
+      return { async arrayBuffer() {
+        const params = new URLSearchParams(source);
+        params.set("start", start);
+        params.set("end", end);
+        return (await request("read", params)).arrayBuffer();
+      } };
+    },
+  };
+}

@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+- Play video in the Viewer: loop cached frames at their sampled timestamps, or use an Inspect node's existing VAE-decoded output for an on-demand local MP4 preview. Preserve saved reference pixels and node outputs, and keep decoded tensors weakly referenced.
+
+- Make the top-toolbar launcher an icon-only monochrome RefPacks menu with a single Viewer action.
+
+- Use the official RefPacks artwork for the Viewer header, toolbar launcher, dialog and node title buttons. Bundle vector variants locally and prepare the shared Registry icon URL for launch.
+
+- Name the local interface RefPack Viewer consistently. Allow dragging and resizing its dialog within the browser window and dismissing it with an outside click.
+
+- Inspect connected Add RefPack and Merge Bundle chains before execution when their packs are saved. List packs in chain order, provide a grouped thumbnail overview and pack selection, and identify the group added at the inspected node. Reuse cached execution UI data after frontend reloads and explain missing unsaved outputs.
+
+- Add a RefPacks top-toolbar launcher to open the inspector without adding a node.
+
+- Add an in-ComfyUI RefPack inspector with title-corner buttons, a node context menu and a menu command. Open selected saved packs without execution and inspect other nodes' last executed reference data.
+- Support browser-local drag and drop, cached image/video previews, metadata, tensor inventory and diagnostics without external services. Read server data on demand without retaining tensor allocations or changing saved formats and node sockets.
+
 ## 1.3.1 — 2026-12-04
 
 - Reserve native H3 control names `d`, `/d`, `scenetrans` and `cutoff` case-insensitively so they cannot be used as reference aliases, including by encoding nodes consuming existing reference sets.

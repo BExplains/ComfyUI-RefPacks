@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Inspect BExplains RefPacks directly in your browser.">
+  <title>RefPack Viewer</title>
+  <link rel="icon" type="image/svg+xml" href="../brand/refpacks-icon-color.svg">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <header class="top"><div class="wrap bar"><div class="brand" aria-label="RefPack Viewer"><img class="brand-logo" src="../brand/refpacks-logo-white.svg" alt="RefPacks" width="174" height="44"><span>Viewer</span></div><span class="privacy">ComfyUI local</span></div></header>
+  <main class="wrap">
+    <input id="file" type="file" accept=".safetensors" aria-label="Open a RefPack file" hidden>
+    <p id="status" class="sr-only" role="status"></p>
+    <section id="welcome">
+      <div class="intro">
+        <p class="kicker">BExplains / ComfyUI-RefPacks</p>
+        <h1>View a RefPack</h1>
+        <p>Open a saved asset or reference set to see its media, metadata, and prompt mapping.</p>
+      </div>
+      <div class="start">
+        <div class="drop">
+          <div class="file-mark" aria-hidden="true"><span></span></div>
+          <h2 id="drop-title">Drop a RefPack here</h2>
+          <p>Accepts <code>.safetensors</code> files</p>
+          <div class="actions"><button class="primary" data-open>Choose file</button><button id="example">Open example</button></div>
+        </div>
+        <aside class="panel guide">
+          <h2>Inside a pack</h2>
+          <section><span class="guide-icon image-mark" aria-hidden="true"></span><div><h3>Images &amp; video frames</h3><p>Preview cached pixels in their stored aspect ratios.</p></div></section>
+          <section><span class="guide-icon mapping-mark" aria-hidden="true"></span><div><h3>Prompt mapping</h3><p>See saved roles and H3 slots in reference order.</p></div></section>
+          <section><span class="guide-icon audio-mark" aria-hidden="true"></span><div><h3>Audio references</h3><p>Inspect audio metadata and play embedded PCM when available.</p></div></section>
+        </aside>
+      </div>
+      <p class="local">Dropped files stay in this browser. Node data comes from your ComfyUI server. No external services.</p>
+    </section>
+    <p id="error" class="error" role="alert" hidden></p>
+    <section id="work" aria-busy="false" hidden>
+      <header id="summary"></header>
+      <nav id="views" aria-label="Viewer views">
+        <button data-view="references">References</button>
+        <button data-view="tensors">Tensors</button>
+        <button data-view="metadata">Raw metadata</button>
+        <button data-view="diagnostics">Diagnostics <span id="issue-count" hidden></span></button>
+      </nav>
+      <div id="content"></div>
+    </section>
+  </main>
+</body>
+</html>

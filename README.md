@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="web/brand/refpacks-logo-white.svg">
+  <img src="web/brand/refpacks-logo-color.svg" alt="RefPacks" width="360">
+</picture>
+
 # BExplains RefPacks
 
 Video introductions and tutorials: [Bjørn Furuknap on YouTube](https://youtube.com/@furuknap).
@@ -246,6 +251,59 @@ The role accepts images only, uses the existing RefPack file format and survives
 
 ## How it works
 
+### Local RefPack Viewer
+
+Click the **RefPacks icon** in a node's upper-right title corner, or right-click it
+and choose **Open RefPack Viewer…**, to open the viewer inside ComfyUI. Load nodes
+inspect their selected file without running a workflow. Other producing and
+receiving nodes inspect their last executed output or input; the modal identifies
+which one. Execute the node again after changing its inputs. The H3 companion
+must include the viewer integration to inspect its nodes.
+
+**Add RefPack** and **Merge RefPack Bundles** open their connected reference chain.
+The viewer lists every pack in chain order and shows all cached images in
+groups. Select a pack to focus its references, or return to **All packs · grouped
+overview**. On Add RefPack, **Added here** identifies the newly appended group.
+Saved files can be inspected before executing the chain. Unsaved encoder outputs
+must have executed once; a missing output produces an explanation rather than an
+empty viewer. This preview reads current saved-file selections and roles, with
+last executed results for unsaved producers, and never queues generation.
+
+Drag a `.safetensors` file onto ComfyUI or into the modal to inspect it without
+uploading or saving it. The monochrome **RefPacks** icon beside the top toolbar
+controls opens a menu; choose **Viewer** to open it without a node.
+**BExplains → Open RefPack Viewer** is also available.
+References, tensors, raw metadata and diagnostics are available. Image and video
+previews use cached RGB pixels; **Play cached frames** loops sampled video frames
+using their timestamps, and the slider still allows individual-frame inspection.
+After executing an Inspect node with its matching visual VAE, open that node's
+Viewer and choose **Play decoded video** for the full reconstructed sequence.
+The Viewer makes a browser-playable MP4 from the node's existing decoded frames
+on demand, without another VAE decode or generation run. This is a compressed,
+silent preview capped at 1280 pixels on its longest side; it does not change the
+node outputs or saved packs. Rerun Inspect after updating/restarting ComfyUI so
+its Viewer data includes the decoded frames.
+H3 audio latents need a matching audio VAE and cannot play in this viewer.
+
+Everything is served by your ComfyUI installation, with no external service or
+internet dependency. Selected saved files and node previews are read from that
+server on demand; dropped files stay in the browser. Executed-node inspections
+hold weak tensor references, retain at most 128 metadata snapshots, and expire
+when ComfyUI releases their tensors or restarts. Open a saved pack or rerun the
+node if an inspection expires. Connected-chain previews keep file-backed byte
+ranges instead of loading tensors; reopen the preview if a source file changes.
+Inspection does not decode or transfer latents.
+Consumer nodes show their input reference set, before internal prompt filtering
+or temporal trimming; this is not a report of final generation conditioning.
+
+The bundled viewer is adapted from the standalone RefPack Inspector. Its
+diagnostics are inspection aids, not full model validation. Unknown metadata is
+available in Raw metadata; token counts are displayed only when already stored.
+
+Drag the title bar to move the dialog and its bottom-right grip to resize it.
+The dialog stays within the browser window. Click outside it, press Escape, or
+use **Close** to dismiss it. The resize grip also supports the arrow keys.
+
 There are two data types:
 
 | Data type | Represents | Typical file |
@@ -382,3 +440,13 @@ The companion [H3 Image RefMods project](https://github.com/BExplains/ComfyUI-Mi
 ## License
 
 Released under the [MIT License](LICENSE). Model weights and third-party dependencies retain their own licenses.
+
+### Brand assets and Registry metadata
+
+Bundled SVG files in `web/brand` are copies of the official RefPacks artwork.
+Use the square colour icon for launch controls and Registry listings, and a
+wordmark with suitable contrast for the background. Both packages use the same
+Registry icon URL. Before applying that metadata at launch, publish the shared
+`web/brand/refpacks-icon-color.svg` asset at the configured public URL and verify
+that it resolves. Local Viewer artwork is served by ComfyUI and does not use
+that public URL.
