@@ -1,8 +1,8 @@
 {
   "id": "95caff19-dfeb-412b-8907-475a13b2f9bd",
   "revision": 0,
-  "last_node_id": 6,
-  "last_link_id": 3,
+  "last_node_id": 7,
+  "last_link_id": 4,
   "nodes": [
     {
       "id": 1,
@@ -114,7 +114,7 @@
       "id": 4,
       "type": "BExplainsSaveRefPack",
       "pos": [
-        840,
+        1260,
         0
       ],
       "size": [
@@ -128,7 +128,7 @@
         {
           "name": "refpack",
           "type": "BEXPLAINS_REFPACK",
-          "link": 3
+          "link": 4
         }
       ],
       "outputs": [
@@ -171,7 +171,76 @@
         "Node name for S&R": "Note"
       },
       "widgets_values": [
-        "Choose audio and the H3 AUDIO VAE. Run once to save models/refpacks/audio.safetensors. For temporary references, bypass Save RefPack: Encode H3 Audio Refpack -> Add RefPack (role audio) -> H3 RefPack Conditioning. Use <Audio 1> in the prompt. H3 generates guided audio; exact waveform playback is a separate operation."
+        "Choose audio and the H3 AUDIO VAE. Run once to save models/refpacks/audio.safetensors. For temporary references, bypass Save RefPack: Encode H3 Audio Refpack -> Add RefPack (role audio) -> H3 RefPack Conditioning. Use <Audio 1> in the prompt. H3 generates guided audio; exact waveform playback is a separate operation. Label RefPack (between Encode and Save) stores the default role audio and an optional alias; Add RefPack's role `from pack` uses them."
+      ]
+    },
+    {
+      "id": 7,
+      "type": "BExplainsLabelRefPack",
+      "pos": [
+        840,
+        0
+      ],
+      "size": [
+        340,
+        220
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "refpack",
+          "name": "refpack",
+          "type": "BEXPLAINS_REFPACK",
+          "link": 3
+        },
+        {
+          "localized_name": "labels",
+          "name": "labels",
+          "type": "STRING",
+          "widget": {
+            "name": "labels"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "role",
+          "name": "role",
+          "type": "COMBO",
+          "widget": {
+            "name": "role"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "alias",
+          "name": "alias",
+          "type": "STRING",
+          "widget": {
+            "name": "alias"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "refpack",
+          "name": "refpack",
+          "type": "BEXPLAINS_REFPACK",
+          "links": [
+            4
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "bexplains-refpacks",
+        "Node name for S&R": "BExplainsLabelRefPack"
+      },
+      "widgets_values": [
+        "",
+        "audio",
+        ""
       ]
     }
   ],
@@ -195,6 +264,14 @@
     [
       3,
       3,
+      0,
+      7,
+      0,
+      "BEXPLAINS_REFPACK"
+    ],
+    [
+      4,
+      7,
       0,
       4,
       0,
