@@ -47,7 +47,7 @@ class ImageLabelTests(unittest.TestCase):
     def test_label_node_reports_and_inspector_shows_labels(self):
         node = h.shared_package.nodes.BExplainsLabelRefPack()
         out = node.label(h.pack(count=2), 'face\n')
-        self.assertEqual(out['ui']['text'][0], '1. image: face\n2. image: (no label)')
+        self.assertEqual(out['ui']['text'][0].splitlines()[1:], ['1. image: face', '2. image: (no label)'])
         self.assertIn('BExplainsLabelRefPack', h.shared_package.nodes.NODE_CLASS_MAPPINGS)
         refs = common.add_pack(out['result'][0], role='character')
         report = h.shared_package.nodes.BExplainsInspectReferences().inspect(refs)['result'][1]

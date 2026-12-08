@@ -55,6 +55,33 @@ def set_labels(pack, text):
     return validate_pack({**pack, "entries": entries})
 
 
+# LOCAL PATCH (2026-12-08, jjdejong): a pack may store a default role and alias, chosen when it is created.
+# Add RefPack's "from pack" role uses them; an explicit role or alias on Add RefPack still wins.
+FROM_PACK = "from pack"
+KEEP, CLEAR = "(unchanged)", "(none)"
+
+
+def _check_alias(alias):
+    validate_aliases({"groups": [{"alias": alias}]})
+    return alias
+
+
+def set_defaults(pack, role=KEEP, alias=""):
+    """A copy of the pack with its stored default role and alias set, kept (KEEP / empty alias) or cleared (CLEAR)."""
+    validate_pack(pack)
+    result = dict(pack)
+    if role == CLEAR:
+        result.pop("default_role", None)
+    elif role != KEEP:
+        result["default_role"] = role
+    alias = (alias or "").strip()
+    if alias == CLEAR:
+        result.pop("default_alias", None)
+    elif alias:
+        result["default_alias"] = alias
+    return validate_pack(result)
+
+
 def validate_pack(pack, require_vision=True):
     if not isinstance(pack, dict) or pack.get("format") != FORMAT or pack.get("version") != VERSION:
         raise ValueError("Not a supported BExplains RefPack.")
@@ -63,6 +90,10 @@ def validate_pack(pack, require_vision=True):
     entries = pack.get("entries")
     if not isinstance(entries, list) or not entries:
         raise ValueError("A RefPack must contain at least one reference.")
+    if "default_role" in pack and pack["default_role"] not in ROLES:
+        raise ValueError(f"Unknown default role {pack['default_role']!r} stored in this RefPack.")
+    if "default_alias" in pack:
+        _check_alias(pack["default_alias"])
     for e in entries:
         if "label" in e:
             validate_label(e["label"])
@@ -152,6 +183,13 @@ def _add_pack_metadata(pack, references=None, role="subject", role_id=0, alias="
     references = references or empty_set()
     if pack is None:
         return references
+    if role == FROM_PACK:
+        role = pack.get("default_role")
+        if not role:
+            raise ValueError(f"{pack.get('name', 'This pack')} has no stored role. Choose a role on Add RefPack, "
+                             "or store one with Label RefPack when creating the pack.")
+    if not alias.strip():
+        alias = pack.get("default_alias", "")
     if role not in ROLES:
         raise ValueError("Unknown reference role.")
     if role in ("subject", "character", "item", "outfit", "location", "style", "pose", "keyframe") and any(e["kind"] != "image" for e in pack["entries"]):
