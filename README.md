@@ -170,27 +170,29 @@ Loading restores the same ordered groups, entry order, roles and subject IDs. Yo
 
 The metadata inspector lists names, roles, model targets, source labels, encoder classes and tensor shapes. The H3 collection supplies a separate inspector for native Picture/Video/Audio addressing and compiled prompts.
 
-### Experimental preparation nodes
+### Prepare visual RefPacks
 
 | Display name / internal ID | Purpose |
 | --- | --- |
-| **Encode Image Refpack** / `BExplainsEncodeImageReferences` | Encode each input batch image separately with the chosen model family's VAE. Inputs: `vae`, `images`, `model_family`, `name`, `width`, `height`. Output: `refpack`. |
-| **Encode Video Refpack** / `BExplainsEncodeVideoReference` | Prepare an LTXV video-prefix guide. Inputs: `vae`, `frames`, `model_family`, `name`, source `fps`, `width`, `height`. Pads the final frame to the adapter's temporal grid. Output: `refpack`. |
+| **Encode Image Refpack** / `BExplainsEncodeImageReferences` | Encode each image separately with the connected VAE. Inputs: `vae`, `images`, `name`, `width`, `height`. Output: `refpack`. |
+| **Encode Video Refpack** / `BExplainsEncodeVideoReference` | Encode the supplied frames together with the connected VAE. Inputs: `vae`, `frames`, `name`, source `fps`, `width`, `height`. Output: `refpack`. |
 
-These shared preparation adapters currently target Flux 2 images and LTXV 0.9.8 image/video guides for testing. Use the separate H3 preparation nodes for H3 assets.
+The shared preparation nodes call the connected VAE and validate its output against the RefPack storage format. The Viewer shows the encoder class, the VAE filename when available from a directly connected **Load VAE** node, and a family inferred from recognizable provenance. Use the separate H3 preparation nodes for the H3 companion's native reference workflow.
+
+If a saved workflow stored the old family dropdown value, replace the shared preparation node and reconnect its inputs if the remaining widgets load out of order. For workflows that relied on repeating the last frame to reach an LTXV `8n + 1` input length, pad the clip upstream of **Encode Video Refpack**.
 
 ### Experimental receiving encoders
 
 Both receivers take `model`, `clip`, decoding `vae`, `references`, `prompt`, `negative_prompt`, `width` and `height`.
 
-| Node / internal ID | Additional inputs | Current testing target |
+| Node / internal ID | Additional inputs | Conditioning and latent layout |
 | --- | --- | --- |
-| **BExplains RefPack to Image Encoder** / `BExplainsRefPackToImage` | `batch_size`, `guidance` | Flux 2 |
-| **BExplains RefPack to Video Encoder** / `BExplainsRefPackToVideo` | Integer `length`, `frame_rate`, `strength` | Video-only LTXV 0.9.8 |
+| **BExplains RefPack to Image Encoder** / `BExplainsRefPackToImage` | `batch_size`, `guidance` | `reference_latents` with a 128-channel image canvas on a 16-pixel grid |
+| **BExplains RefPack to Video Encoder** / `BExplainsRefPackToVideo` | Integer `length`, `frame_rate`, `strength` | Video-prefix layout used by LTXV 0.9.8 |
 
 Outputs, in order: `model`, `positive`, `negative`, `latent`, `vae`, `reference_report`. Sampling remains downstream. Connect the VAE output to the decoder and use sampling settings appropriate to the actual checkpoint.
 
-The image receiver attaches cached native `reference_latents`. The LTXV receiver currently accepts **one first-image or leading-video guide**, initializes the video prefix, and sets the corresponding noise mask and frame-rate conditioning. Multiple independently positioned guides are not implemented in this adapter.
+The shared receivers pass through the model and decoder VAE. They check the actual reference layout required by the selected conditioning operation. The image receiver attaches cached native `reference_latents`. The LTXV receiver currently accepts **one first-image or leading-video guide**, initializes the video prefix, and sets the corresponding noise mask and frame-rate conditioning. Multiple independently positioned guides are not implemented in this adapter.
 
 ### Extract media from an inspected RefPack
 
@@ -356,8 +358,8 @@ Mention outfit aliases explicitly when filtering: Auto Outfit can only use a sel
 | Earlier H3 node IDs | Retained by the H3 collection |
 | Flux 2 | Experimental adapter for testing; not official model support |
 | LTXV 0.9.8 | Experimental first-image/video-prefix adapter; not official model support |
-| LTX-2 audio/video models | Not routed through the LTXV 0.9.8 adapter |
-| Reusing H3 latents directly in Flux or LTX | Rejected; recreate with that model's VAE |
+| LTX-2 audio/video models | Use a workflow with the model's audio/video latent layout |
+| Reusing H3 latents in the shared image or video receiver | The 24-channel H3 latents do not fit those receivers' 128-channel layouts |
 | Older RefMod bundles | Different format; see the H3 collection's limited importer |
 
 Container compatibility is not latent-space compatibility. Copying, renaming or loading a file does not convert its encoding to another model.
@@ -387,7 +389,7 @@ Select local weights and media. For comparisons with earlier tutorials, retain t
 | New file absent from a loader | Refresh node definitions or the browser. Individual packs and complete reference sets have separate loader lists. |
 | Existing-file error | Choose a new name or explicitly enable overwrite. Default saves preserve the original file. |
 | Individual loader rejects a scene file | Use **Load RefPack Bundles**, not **Load RefPack**. |
-| Wrong-model error | Recreate the asset with the intended model family's VAE; changing the filename is not conversion. |
+| Latent layout mismatch | Use a receiver that accepts the recorded layout or re-encode with the workflow's reference VAE. |
 | LTX reference resolution error | Match preparation width/height to output width/height. |
 | Multiple LTX guide error | This adapter accepts one first image or video prefix, not an arbitrary set of identity/outfit guides. |
 | Typed aliases appear literally in Flux/LTX | Those receivers do not use H3 prompt compilation. Use their model's native prompt conventions. |

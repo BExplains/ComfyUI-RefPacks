@@ -23,7 +23,7 @@ def validate_pack(pack, require_vision=True):
     if not isinstance(pack, dict) or pack.get("format") != FORMAT or pack.get("version") != VERSION:
         raise ValueError("Not a supported BExplains RefPack.")
     if not isinstance(pack.get("target"), str) or not pack["target"].strip():
-        raise ValueError("A RefPack must record its target model family.")
+        raise ValueError("A RefPack must record its target label.")
     entries = pack.get("entries")
     if not isinstance(entries, list) or not entries:
         raise ValueError("A RefPack must contain at least one reference.")
@@ -132,6 +132,8 @@ def _add_pack_metadata(pack, references=None, role="subject", role_id=0, alias="
              "source_target": pack.get("source_target", pack["target"]),
              "encoder_class": pack.get("encoder_class", "unspecified"),
              "source_file": pack.get("source_file"), "target": pack["target"]}
+    if isinstance(pack.get("custom_metadata"), dict):
+        group["custom_metadata"] = dict(pack["custom_metadata"])
     if role in SUBJECT_ROLES:
         group["subject_id"] = role_id if role == "subject" else next(i for i in range(1, len(subjects) + 2) if i not in subjects)
     groups = list(references["groups"]) + [group]

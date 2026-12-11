@@ -38,6 +38,18 @@ test("reference sets preserve saved order, mappings and mixed image dimensions",
   assert.equal(pack.entries[2].record.source_sample_rate, 48000);
   assert.equal(pack.entries[2].wave, undefined);
 });
+test("generic packs expose VAE provenance with an unfamiliar latent layout", async () => {
+  const pack = await inspect(asset([{ kind: "image", latent_key: "z", vision_key: "pixels" }], {
+    z: { dtype: "F32", shape: [1, 12, 1, 2, 2], data_offsets: [0, 192] },
+    pixels: { dtype: "F32", shape: [1, 1, 1, 3], data_offsets: [192, 204] },
+  }, [Buffer.alloc(204)], {
+    target: "generic", source_target: "generic", encoder_class: "future.FutureVAE",
+    custom_metadata: { "refpacks.vae_name": "future-vae.safetensors" },
+  }));
+  assert.deepEqual(pack.issues, []);
+  assert.equal(pack.groups[0].record.encoder_class, "future.FutureVAE");
+  assert.equal(pack.groups[0].record.custom_metadata["refpacks.vae_name"], "future-vae.safetensors");
+});
 test("BF16 video frame selection and saved token metadata", async () => {
   const pixels = Buffer.alloc(12);
   [0x3f80, 0, 0, 0, 0x3f00, 0x3f80].forEach((value, i) => pixels.writeUInt16LE(value, i * 2));

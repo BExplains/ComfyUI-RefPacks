@@ -86,11 +86,23 @@ class ViewerTests(unittest.TestCase):
     def test_h3_preparation_exposes_unsaved_output(self):
         vae = types.SimpleNamespace(first_stage_model=type('MiniMaxH3VideoVAE', (), {})(),
                                     encode=lambda pixels: torch.zeros(1, 24, 1, 2, 2))
+        prompt = {
+            '44': {'inputs': {'vae': ['57', 0]}},
+            '57': {'class_type': 'VAELoader',
+                   'inputs': {'vae_name': 'minimax_h3_video_vae_int8_convrot.safetensors'}},
+        }
         result = h.nodes.BExplainsH3EncodeImages().encode(vae, torch.ones(1, 32, 32, 3),
-                                                        'unsaved', refpacks_viewer_id='44')
+                                                        'unsaved', refpacks_viewer_id='44',
+                                                        refpacks_prompt=prompt)
         pack = result['result'][0]
         self.assertEqual(pack['name'], 'unsaved')
+        self.assertEqual(pack['target'], 'h3')
         snapshot = viewer.get_snapshot(result['ui']['refpacks_viewer'][0]['token'])
+        header = json.loads(snapshot.header[8:])
+        manifest = json.loads(header['__metadata__']['bexplains_refpack'])
+        self.assertEqual(manifest['source_target'], 'h3_video')
+        self.assertEqual(manifest['custom_metadata']['refpacks.vae_name'],
+                         'minimax_h3_video_vae_int8_convrot.safetensors')
         decoded = load(snapshot.read(0, snapshot.size))
         self.assertTrue(torch.equal(decoded['references.0.vision'], pack['entries'][0]['vision']))
 

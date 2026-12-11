@@ -359,10 +359,17 @@ function renderDetail() {
   if (!pack.bundle) addresses.push(...storedRows(pack.manifest, [["address", "Pack address"], ["addressing", "Pack addressing"]]));
   facts("Addressing", addresses);
   const scopes = [["Entry", record], ...(pack.bundle ? [["Group", group.record], ["Set", pack.manifest.references], ["Manifest", pack.manifest]] : [["Pack", pack.manifest]])];
-  facts("Reference metadata", scopes.flatMap(([scope, data]) => storedRows(data, [
-    ["label", "label"], ["tags", "tags"], ["description", "description"], ["source_file", "source file"],
-    ["target", "target"], ["source_target", "source target"], ["encoder_class", "encoder"],
-  ].map(([key, name]) => [key, scope + " " + name]))));
+  const family = group.record.source_target ?? group.record.target;
+  const familyNames = { flux2: "Flux 2", h3: "MiniMax H3", h3_image: "MiniMax H3 Image",
+    h3_video: "MiniMax H3 Video", ltx: "LTX", ltxv: "LTXV", generic: "Unknown" };
+  facts("Reference metadata", [
+    ["Model family", Object.hasOwn(familyNames, family) ? familyNames[family] : family ?? "Unknown"],
+    ["VAE name", group.record.custom_metadata?.["refpacks.vae_name"] ?? "Unavailable"],
+    ...scopes.flatMap(([scope, data]) => storedRows(data, [
+      ["label", "label"], ["tags", "tags"], ["description", "description"], ["source_file", "source file"],
+      ["encoder_class", "encoder class"],
+    ].map(([key, name]) => [key, scope + " " + name]))),
+  ]);
   const tokens = scopes.flatMap(([scope, data]) => tokenFields(data).map(([key, value]) => [scope + " · " + key, value]));
   facts("Token metadata", tokens.length ? tokens : [["Saved values", "None stored"]]);
   facts("Referenced tensors", Object.entries(entry.tensors).map(([key, tensor]) => [

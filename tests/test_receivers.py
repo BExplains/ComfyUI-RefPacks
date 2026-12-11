@@ -20,7 +20,6 @@ flux2 = __import__(shared.__name__ + '.adapters.flux2', fromlist=['unused'])
 
 class Flux2: pass
 class LTXV: pass
-class LTXAV: pass
 class MiniMaxH3VideoVAE:
     def __init__(self, still_frame=None): self.still_frame = still_frame
 class MiniMaxH3ImageVAE: pass
@@ -74,7 +73,7 @@ class ReceiverTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             h.storage.save_pack(pack,Path(d)/'flux.safetensors')
             loaded=h.storage.load_pack(Path(d)/'flux.safetensors')
-        self.assertEqual(loaded['target'],'flux2')
+        self.assertEqual(loaded['target'],'generic')
         self.assertEqual(loaded['encoder_class'],pack['encoder_class'])
         self.assertTrue(torch.equal(pack['entries'][1]['latent'],loaded['entries'][1]['latent']))
         refs=common.add_pack(loaded,role='reference')
@@ -130,7 +129,7 @@ class ReceiverTests(unittest.TestCase):
     def test_ltx_video_padding_and_prefix_truncation(self):
         vae=VAE('LTXV 0.9.8')
         frames=torch.rand(10,64,64,3)
-        pack=nodes.BExplainsEncodeVideoReference().encode(vae,frames,'clip',25,64,64)[0]
+        pack=nodes.BExplainsEncodeVideoReference().encode(vae,frames,'clip',25,64,64,model_family='LTXV 0.9.8')[0]
         self.assertEqual(pack['entries'][0]['frame_count'],17)
         self.assertEqual(len(vae.calls[0]),17)
         self.assertTrue(torch.equal(vae.calls[0][-1],frames[-1]))
@@ -139,16 +138,69 @@ class ReceiverTests(unittest.TestCase):
         self.assertEqual(result[3]['samples'].shape[2],2)
         self.assertEqual(len(vae.calls),1)
 
-    def test_foreign_packs_and_unsupported_models_fail_before_text_encoding(self):
-        vae,pack,refs=self.prepare('Flux 2')
-        clip=h.RecordingClip()
-        with self.assertRaisesRegex(ValueError,'Re-encode'):
-            nodes.BExplainsRefPackToVideo().encode(types.SimpleNamespace(model=LTXV()),clip,vae,refs,'','',64,64,17,25,1)
-        self.assertEqual(clip.calls,[])
-        with self.assertRaises(ValueError):
-            nodes.BExplainsRefPackToVideo().encode(types.SimpleNamespace(model=LTXAV()),clip,vae,refs,'','',64,64,17,25,1)
-        with self.assertRaises(ValueError):
-            nodes.BExplainsEncodeImageReferences().encode(VAE('LTXV 0.9.8'),torch.rand(1,64,64,3),'Flux 2','wrong',64,64)
+    def test_future_vae_prepares_a_pack_without_family_or_vae_checks(self):
+        class FutureVAE:
+            latent_channels = 999
+            latent_dim = 99
+
+            def encode(self, pixels):
+                count, h, w, _ = pixels.shape
+                return torch.ones(1, 12, count, h // 8, w // 8)
+
+        vae = FutureVAE()
+        pixels = torch.rand(2, 64, 64, 3)
+        image = nodes.BExplainsEncodeImageReferences()
+        video = nodes.BExplainsEncodeVideoReference()
+        for node in (image, video):
+            self.assertNotIn('model_family', node.INPUT_TYPES()['required'])
+        pack, = image.encode(vae, pixels, name='still', width=64, height=64)
+        self.assertEqual(pack['target'], 'generic')
+        self.assertTrue(pack['encoder_class'].endswith('.FutureVAE'))
+        self.assertEqual(len(pack['entries']), 2)
+        self.assertEqual(pack['entries'][0]['latent'].shape, (1, 12, 1, 8, 8))
+        pack, = video.encode(vae, pixels, 'clip', 25, 64, 64)
+        self.assertEqual(pack['entries'][0]['latent'].shape, (1, 12, 2, 8, 8))
+        self.assertEqual(pack['entries'][0]['timestamps'], [0, 0.04])
+
+    def test_receiver_uses_tensors_instead_of_provenance_or_model_class(self):
+        vae, pack, _ = self.prepare('Flux 2')
+        refs = common.add_pack({**pack, 'target': 'another_family'}, role='reference')
+        model, decoder = object(), object()
+        clip = h.RecordingClip()
+        result = nodes.BExplainsRefPackToImage().encode(model, clip, decoder, refs, '', '', 64, 64, 1, 4)
+        self.assertIs(result[0], model)
+        self.assertIs(result[1][0][1]['reference_latents'][0], pack['entries'][0]['latent'])
+        self.assertIs(result[4], decoder)
+
+        clip = h.RecordingClip()
+        with self.assertRaisesRegex(ValueError, 'LTXV references require'):
+            nodes.BExplainsRefPackToVideo().encode(model, clip, decoder, refs, '', '', 64, 64, 17, 25, 1)
+        self.assertEqual(clip.calls, [])
+        _, _, refs = self.prepare('LTXV 0.9.8')
+        result = nodes.BExplainsRefPackToVideo().encode(model, clip, decoder, refs, '', '', 64, 64, 17, 25, 1)
+        self.assertIs(result[0], model)
+        self.assertIs(result[4], decoder)
+
+    def test_named_vae_provenance_survives_asset_and_bundle_roundtrips(self):
+        vae = VAE('Flux 2')
+        prompt = {
+            '98': {'inputs': {'vae': ['99', 0]}},
+            '99': {'class_type': 'VAELoader', 'inputs': {'vae_name': 'flux2-vae_small.safetensors'}},
+        }
+        node = nodes.BExplainsEncodeImageReferences()
+        result = node.encode(vae, torch.rand(1, 64, 64, 3), width=64, height=64,
+                             refpacks_viewer_id='98', refpacks_prompt=prompt)
+        pack, = result['result']
+        self.assertEqual(pack['source_target'], 'flux2')
+        with tempfile.TemporaryDirectory() as directory:
+            asset = Path(directory) / 'asset.safetensors'
+            bundle = Path(directory) / 'bundle.references.safetensors'
+            h.storage.save_pack(pack, asset)
+            references = common.add_pack(h.storage.load_pack(asset), role='reference')
+            h.storage.save_references(references, bundle)
+            group, = h.storage.load_references(bundle)['groups']
+        self.assertEqual(group['source_target'], 'flux2')
+        self.assertEqual(group['custom_metadata']['refpacks.vae_name'], 'flux2-vae_small.safetensors')
 
     def test_ltx_multiple_references_and_canvas_mismatch_fail(self):
         vae,pack,refs=self.prepare('LTXV 0.9.8',2)

@@ -177,7 +177,6 @@
         "Node name for S&R": "BExplainsEncodeImageReferences"
       },
       "widgets_values": [
-        "Flux 2",
         "flux2_reference",
         1024,
         1024

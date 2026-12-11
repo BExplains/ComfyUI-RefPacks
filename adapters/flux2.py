@@ -1,18 +1,7 @@
 """Experimental testing adapter: FLUX.2 native reference_latents conditioning and 128-channel image latents."""
 import torch
 
-TARGET = "flux2"
 MULTIPLE = 16
-MEDIA = "image"
-MODEL_CLASSES = ("Flux2",)
-REFERENCE_KINDS = ("image",)
-
-
-def validate_vae(vae):
-    channels = getattr(vae, "latent_channels", None)
-    dimensions = getattr(vae, "latent_dim", None)
-    if channels is not None and channels != 128 or dimensions is not None and dimensions != 2:
-        raise ValueError("The connected VAE is incompatible with flux2. Use that model family's VAE.")
 
 
 def validate(z, kind):

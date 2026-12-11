@@ -10,6 +10,8 @@ import weakref
 
 import torch
 
+from .provenance import record_vae_source
+
 TYPES = {torch.float16: "F16", torch.bfloat16: "BF16", torch.float32: "F32", torch.float64: "F64",
          torch.int8: "I8", torch.uint8: "U8", torch.int16: "I16", torch.int32: "I32", torch.int64: "I64", torch.bool: "BOOL"}
 MAX_READ = 100_000_000
@@ -169,20 +171,33 @@ def install_node_viewers(classes):
         original = getattr(cls, cls.FUNCTION)
         signature = inspect.signature(original)
 
-        def input_types(original_schema=original_schema):
+        vae_input = next((name for name in ("vae", "audio_vae") if name in schema.get("required", {})), None)
+        capture_vae = vae_input if cls.FUNCTION == "encode" and "BEXPLAINS_REFPACK" in cls.RETURN_TYPES else None
+
+        def input_types(original_schema=original_schema, capture_vae=capture_vae):
             schema = original_schema()
-            return {**schema, "hidden": {**schema.get("hidden", {}), "refpacks_viewer_id": "UNIQUE_ID"}}
+            hidden = {**schema.get("hidden", {}), "refpacks_viewer_id": "UNIQUE_ID"}
+            if capture_vae:
+                hidden["refpacks_prompt"] = "PROMPT"
+            return {**schema, "hidden": hidden}
 
         image_output = cls.RETURN_TYPES.index("IMAGE") if cls.FUNCTION == "inspect" and "IMAGE" in cls.RETURN_TYPES else None
 
-        def wrap(original, signature, image_output):
+        def wrap(original, signature, image_output, capture_vae):
             @wraps(original)
             def execute(self, *args, **kwargs):
                 node_id = kwargs.pop("refpacks_viewer_id", None)
+                prompt = kwargs.pop("refpacks_prompt", None)
                 result = original(self, *args, **kwargs)
                 if node_id is None:
                     return result
                 outputs = result.get("result", ()) if isinstance(result, dict) else result
+                if capture_vae and prompt:
+                    outputs = tuple(
+                        record_vae_source(value, prompt, node_id, capture_vae)
+                        if isinstance(value, dict) and value.get("format") == "bexplains.refpack" else value
+                        for value in outputs
+                    )
                 bound = signature.bind_partial(self, *args, **kwargs)
                 decoded = outputs[image_output] if image_output is not None and bound.arguments.get("vae") is not None else None
                 values = [("Output", v) for v in outputs if is_reference(v)]
@@ -198,7 +213,7 @@ def install_node_viewers(classes):
             return execute
 
         cls.INPUT_TYPES = staticmethod(input_types)
-        setattr(cls, cls.FUNCTION, wrap(original, signature, image_output))
+        setattr(cls, cls.FUNCTION, wrap(original, signature, image_output, capture_vae))
         if hasattr(cls, "IS_CHANGED"):
             original_changed = cls.IS_CHANGED
 

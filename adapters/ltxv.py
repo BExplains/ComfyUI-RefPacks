@@ -1,19 +1,7 @@
 """Experimental testing adapter: LTXV 0.9.8 first-image / leading-video conditioning, matching LTXVImgToVideo."""
 import torch
 
-TARGET = "ltxv"
 MULTIPLE = 32
-MEDIA = "video"
-MODEL_CLASSES = ("LTXV",)
-REFERENCE_KINDS = ("image", "video")
-EXCLUDE_MODEL_CLASSES = ("LTXAV",)
-
-
-def validate_vae(vae):
-    channels = getattr(vae, "latent_channels", None)
-    dimensions = getattr(vae, "latent_dim", None)
-    if channels is not None and channels != 128 or dimensions is not None and dimensions != 3:
-        raise ValueError("The connected VAE is incompatible with ltxv. Use that model family's VAE.")
 
 
 def validate(z, kind):
