@@ -1,8 +1,8 @@
 {
   "id": "7a107658-0eb0-4aa9-8036-67fa46d8b7cd",
   "revision": 2,
-  "last_node_id": 5,
-  "last_link_id": 3,
+  "last_node_id": 6,
+  "last_link_id": 4,
   "nodes": [
     {
       "id": 1,
@@ -119,7 +119,7 @@
       "id": 4,
       "type": "BExplainsSaveRefPack",
       "pos": [
-        850,
+        1270,
         0
       ],
       "size": [
@@ -133,7 +133,7 @@
         {
           "name": "refpack",
           "type": "BEXPLAINS_REFPACK",
-          "link": 3
+          "link": 4
         }
       ],
       "outputs": [
@@ -176,7 +176,76 @@
         "Node name for S&R": "Note"
       },
       "widgets_values": [
-        "PREPARE ONCE. Select either native H3 Image or Video VAE, load a character sheet or image, then Run. The file is saved in models/refpacks/. For more views, batch images with the stock Image Batch node before Encode H3 Image Refpack; each batch image gets a separate Picture slot.\n\nFor an outfit, use a single outfit image and change name + filename to outfit / outfit.safetensors. For a replacement character use another filename, e.g. mai_concert.safetensors.\n\nThe VAE preparation is detected automatically. The resulting still-image pack works with both H3 Image and H3 Ref2VA. Filename collisions stop unless overwrite is enabled.\n\nRoles are numbered automatically within each role; there is no role ID field. Outfit and Location tags are aliases resolved to native picture slots before encoding. To use a location, prepare location.safetensors, enable its loader, and add at <Location 1> to the prompt.\nStill-image packs are shared across H3 Image and Ref2VA. Reuse the same character/outfit/location file; no target selection or second encode. Motion packs remain video-only."
+        "PREPARE ONCE. Select either native H3 Image or Video VAE, load a character sheet or image, then Run. The file is saved in models/refpacks/. For more views, batch images with the stock Image Batch node before Encode H3 Image Refpack; each batch image gets a separate Picture slot.\n\nFor an outfit, use a single outfit image and change name + filename to outfit / outfit.safetensors. For a replacement character use another filename, e.g. mai_concert.safetensors.\n\nThe VAE preparation is detected automatically. The resulting still-image pack works with both H3 Image and H3 Ref2VA. Filename collisions stop unless overwrite is enabled.\n\nRoles are numbered automatically within each role; there is no role ID field. Outfit and Location tags are aliases resolved to native picture slots before encoding. To use a location, prepare location.safetensors, enable its loader, and add at <Location 1> to the prompt.\nStill-image packs are shared across H3 Image and Ref2VA. Reuse the same character/outfit/location file; no target selection or second encode. Motion packs remain video-only.\n\nLabel RefPack (between Encode and Save) stores the pack's default role (pick list: character here; choose outfit, item, location, style, pose or keyframe for other packs) and alias, plus one optional label per image in input order: views such as `front view`, `profile` or `full body`, or close-ups such as `face`, `left hand` or `earrings`. H3 cites views in the subject's picture list and close-ups as close-up details named in retention. For a keyframe pack, label each image with its position: `first`, `last of shot 2`, `keyframe of shot 1: a woman at the window`. In shot workflows, Add RefPack's role `from pack` and an empty alias use the stored ones."
+      ]
+    },
+    {
+      "id": 6,
+      "type": "BExplainsLabelRefPack",
+      "pos": [
+        850,
+        0
+      ],
+      "size": [
+        340,
+        220
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "refpack",
+          "name": "refpack",
+          "type": "BEXPLAINS_REFPACK",
+          "link": 3
+        },
+        {
+          "localized_name": "labels",
+          "name": "labels",
+          "type": "STRING",
+          "widget": {
+            "name": "labels"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "role",
+          "name": "role",
+          "type": "COMBO",
+          "widget": {
+            "name": "role"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "alias",
+          "name": "alias",
+          "type": "STRING",
+          "widget": {
+            "name": "alias"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "refpack",
+          "name": "refpack",
+          "type": "BEXPLAINS_REFPACK",
+          "links": [
+            4
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "bexplains-refpacks",
+        "Node name for S&R": "BExplainsLabelRefPack"
+      },
+      "widgets_values": [
+        "",
+        "character",
+        ""
       ]
     }
   ],
@@ -200,6 +269,14 @@
     [
       3,
       3,
+      0,
+      6,
+      0,
+      "BEXPLAINS_REFPACK"
+    ],
+    [
+      4,
+      6,
       0,
       4,
       0,
