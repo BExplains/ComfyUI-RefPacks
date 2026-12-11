@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.4.0 — unreleased
+## 1.4.0 — 2026-12-10
 
 - Add RefPack Viewer inside ComfyUI, with an icon-only toolbar menu and node launch buttons. Move and resize its dialog, or dismiss it by clicking outside, pressing Escape or choosing Close.
 - View saved assets, bundles and dropped files with grouped media previews, metadata, tensor inventories and diagnostics. Dropped files remain in the browser; node data comes from the local ComfyUI server.

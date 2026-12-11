@@ -54,8 +54,8 @@ node ComfyUI-MiniMax-H3-RefPacks/tests/test_image_inputs_frontend.cjs
 
 ## Release preparation and publication order
 
-This is local preparation only: no Git tag, push, GitHub release or Registry
-publication has been performed. Package versions are 1.4.0; asset and bundle
+At the 2026-12-08 preparation checkpoint, no Git tag, push, GitHub release or
+Registry publication had been performed. Package versions are 1.4.0; asset and bundle
 container formats remain version 1. Update shared RefPacks before the H3 companion.
 The H3 companion requires shared RefPacks 1.4.0 or newer for the Viewer integration.
 
