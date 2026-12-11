@@ -3,7 +3,7 @@ import time
 from pathlib import Path
 import torch
 import folder_paths
-from .core import FORMAT, VERSION, ROLES, add_pack, validate_pack, merge_bundles
+from .core import FORMAT, VERSION, ROLES, add_pack, validate_pack, merge_bundles, set_labels
 from .storage import load_pack, save_pack, load_references, save_references, REFERENCES_SUFFIX
 from .diagnostics import log
 CATEGORY = "BExplains/RefPacks"
@@ -141,7 +141,7 @@ class BExplainsAddRefPack:
     @classmethod
     def INPUT_TYPES(cls):
         return {"required": {"refpack": (PACK_TYPE,), "role": (list(ROLES),
-                    {"tooltip": "character = person; item = object; subject = generic subject. These create subject definitions. motion/video require video references. H3 resolves Character/Item aliases to Subject IDs and Motion aliases to Video IDs. style = visual aesthetic, addressed as <Style N> by H3; reference = general-purpose pictures without prescribed semantics."})},
+                    {"tooltip": "character = person; item = object; subject = generic subject. These create subject definitions. motion/video require video references. H3 resolves Character/Item aliases to Subject IDs and Motion aliases to Video IDs. style = visual aesthetic, addressed as <Style N> by H3; pose = still images of a body pose to transfer, addressed as <Pose N> by H3; reference = general-purpose pictures without prescribed semantics."})},
                 "optional": {"references": (SET_TYPE,), "alias": ("STRING", {"default": "", "tooltip": "Optional unique name, e.g. Mai or The Coffeeshop. Use <Mai> in H3 shot prompts. Case-insensitive; omit angle brackets here. Native H3 names d, /d, scenetrans and cutoff are reserved. Stored in the workflow, not saved bundle files."})}}
     RETURN_TYPES = (SET_TYPE,)
     RETURN_NAMES = ("references",)
@@ -154,6 +154,27 @@ class BExplainsAddRefPack:
         # Accept a stale role_id keyword from old API prompts for compatibility,
         # but never use it: all IDs exposed by this node are automatically assigned.
         return (add_pack(refpack,references,role,0,alias=alias),)
+
+
+class BExplainsLabelRefPack:
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {"refpack": (PACK_TYPE,), "labels": ("STRING", {"default": "", "multiline": True,
+                "tooltip": "One short label per line, in the pack's image order, e.g. 'front view', 'face', 'left hand', 'earrings'. "
+                           "An empty line leaves that image unlabelled. Receivers use the labels to say what each picture shows; "
+                           "H3 treats a label containing 'view', 'profile', 'angle', 'full body', 'portrait' or 'headshot' as a view "
+                           "and any other label as a close-up detail. Start a label with 'view:' or 'detail:' to choose."})}}
+    RETURN_TYPES = (PACK_TYPE,)
+    RETURN_NAMES = ("refpack",)
+    FUNCTION = "label"
+    CATEGORY = CATEGORY
+    OUTPUT_NODE = True
+    DESCRIPTION = "Label the images of a RefPack, e.g. views versus close-up details. Place it between the encoder and Save RefPack, or load an existing pack, label it and save it again."
+
+    def label(self, refpack, labels):
+        result = set_labels(refpack, labels)
+        text = "\n".join(f"{i + 1}. {e['kind']}: {e.get('label') or '(no label)'}" for i, e in enumerate(result["entries"]))
+        return {"ui": {"text": [text]}, "result": (result,)}
 
 
 class BExplainsMergeRefPackBundles:
@@ -193,10 +214,11 @@ class BExplainsRefPacksPreviewText:
 
 
 from .shared_nodes import BExplainsEncodeImageReferences, BExplainsEncodeVideoReference, BExplainsRefPackToImage, BExplainsRefPackToVideo, BExplainsInspectReferences
-CLASSES = [BExplainsMergeRefPackBundles, BExplainsSaveRefPacksReferences, BExplainsLoadRefPacksReferences, BExplainsSaveRefPack, BExplainsLoadRefPack, BExplainsAddRefPack, BExplainsRefPacksPreviewText,
+CLASSES = [BExplainsLabelRefPack, BExplainsMergeRefPackBundles, BExplainsSaveRefPacksReferences, BExplainsLoadRefPacksReferences, BExplainsSaveRefPack, BExplainsLoadRefPack, BExplainsAddRefPack, BExplainsRefPacksPreviewText,
            BExplainsEncodeImageReferences, BExplainsEncodeVideoReference, BExplainsRefPackToImage, BExplainsRefPackToVideo, BExplainsInspectReferences]
 NODE_CLASS_MAPPINGS = {c.__name__: c for c in CLASSES}
 NODE_DISPLAY_NAME_MAPPINGS = {
+    "BExplainsLabelRefPack": "BExplains Label RefPack Images",
     "BExplainsMergeRefPackBundles": "BExplains Merge RefPack Bundles",
     "BExplainsSaveRefPacksReferences": "BExplains Save RefPack Bundles",
     "BExplainsLoadRefPacksReferences": "BExplains Load RefPack Bundles",

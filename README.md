@@ -153,6 +153,12 @@ The merger copies metadata containers without duplicating cached tensors or modi
 
 Loading restores the same ordered groups, entry order, roles and subject IDs. You can append more packs after loading without changing the stored file. Saving references does not save the prompt, sampler, model weights or the whole workflow.
 
+### Label the images of a pack
+
+**BExplains Label RefPack Images** gives each image of a pack a short label, one per line in the pack's image order: for example `front view`, `back view`, `face`, `left hand`, `earrings`. An empty line leaves that image unlabelled. Place the node between an encoder and Save RefPack, or load an existing pack, label it and save it again. Labels are saved with the pack and kept by reference sets and merges. A label is one line of at most 80 characters, without angle brackets.
+
+Receivers decide what to do with labels; packs without labels compile exactly as before. The H3 collection treats a label as a *view* when it contains `view`, `profile`, `angle`, `full body`, `portrait` or `headshot`, and as a close-up *detail* otherwise; start the label with `view:` or `detail:` to choose.
+
 ## Node reference
 
 ### Asset and scene nodes
@@ -161,6 +167,7 @@ Loading restores the same ordered groups, entry order, roles and subject IDs. Yo
 | --- | --- | --- | --- |
 | BExplains Save RefPack | `BExplainsSaveRefPack` | `refpack`, `filename`, `overwrite` | Original `refpack`, complete `filename` |
 | BExplains Load RefPack | `BExplainsLoadRefPack` | File selection, `enabled` | `refpack`; disabled returns no pack |
+| BExplains Label RefPack Images | `BExplainsLabelRefPack` | `refpack`, `labels` (one per line) | Labelled `refpack` |
 | BExplains Add RefPack | `BExplainsAddRefPack` | `refpack`, `role`, optional previous `references` | Assembled `references` |
 | BExplains Merge RefPack Bundles | `BExplainsMergeRefPackBundles` | Two or more bundles (expanding input slots, up to 64) | Combined `references` |
 | BExplains Save RefPack Bundles | `BExplainsSaveRefPacksReferences` | `references`, `filename`, `overwrite` | Original `references`, complete `filename` |
@@ -213,6 +220,7 @@ Both VAE inputs are optional. Leave them disconnected for metadata-only inspecti
 | `outfit` | Images | Clothing reference |
 | `location` | Images | Environment or architecture reference |
 | `style` | Images | Visual aesthetic, colors, lighting and rendering style; addressed as `<Style n>` in H3 |
+| `pose` | Images | A body pose to transfer (body arrangement, contacts, balance); addressed as `<Pose n>` in H3 |
 | `reference` | Images or other valid pack entries | General reference material without a prescribed subject definition |
 | `video` | Video | General source-video reference |
 | `motion` | Video | Motion, poses and temporal structure |
