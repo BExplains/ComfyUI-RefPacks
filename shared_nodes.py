@@ -195,7 +195,7 @@ class BExplainsInspectReferences:
             lines.append(f"{group['role']}: {group['name']} | target: {group.get('target', group.get('source_target'))} | encoder: {group.get('encoder_class', 'unspecified')} | file: {group.get('source_file') or '(unsaved)'}")
             for e in group["entries"]:
                 z = e.get("latent", e.get("audio_latent"))
-                lines.append(f"  {e['kind']}: {list(z.shape)}")
+                lines.append(f"  {e['kind']}: {list(z.shape)}" + (f" | label: {e['label']}" if e.get("label") else ""))
         images, audio, media_report = extract_media(references, audio_vae, vae)
         report = "\n".join(lines + ["", media_report])
         return {"ui": {"text": [report]}, "result": (references, report, images, audio)}

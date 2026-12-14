@@ -140,6 +140,19 @@ class ViewerRoutesTests(unittest.IsolatedAsyncioTestCase):
     async def asyncTearDown(self):
         await self.client.close()
 
+    async def test_edit_saved_defaults(self):
+        path = h.nodes.ROOT / 'saved-defaults.safetensors'
+        self.addCleanup(path.unlink, missing_ok=True)
+        result = h.shared_package.nodes.BExplainsSaveRefPack().save(h.pack(), 'saved-defaults', False)
+        self.assertEqual(result['ui']['refpacks_saved'], [path.name])
+        url = '/refpacks/inspect/defaults?filename=' + path.name
+        data = await (await self.client.get(url)).json()
+        edit = dict(field='alias', value='Mai', revision=data['revision'])
+        self.assertEqual((await self.client.post(url, json=edit)).status, 200)
+        self.assertEqual((await (await self.client.get(url)).json())['values'], {'alias': 'Mai'})
+        self.assertEqual((await self.client.post(url, json=edit)).status, 400)
+        self.assertEqual((await self.client.post('/refpacks/inspect/defaults?filename=../x.safetensors', json=edit)).status, 400)
+
     async def test_saved_file_ranges_snapshot_and_path_containment(self):
         pack = h.pack()
         destination = h.nodes.ROOT / 'viewer.safetensors'

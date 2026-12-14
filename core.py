@@ -5,7 +5,7 @@ import torch
 
 FORMAT = "bexplains.refpack"
 VERSION = 1
-ROLES = ("subject", "character", "item", "video", "motion", "outfit", "location", "reference", "audio", "style")
+ROLES = ("subject", "character", "item", "video", "motion", "outfit", "location", "reference", "audio", "style", "pose", "keyframe")
 SUBJECT_ROLES = ("subject", "character", "item")
 # Native H3 prompt controls must never be claimed by workflow reference aliases.
 H3_CONTROL_TAG_NAMES = frozenset(("d", "/d", "scenetrans", "cutoff"))
@@ -19,6 +19,42 @@ def validate_tensor(z, label="latent"):
     return z
 
 
+# LOCAL PATCH (2026-12-08, jjdejong): optional per-image labels ("left hand", "earrings", "back view"),
+# stored on each entry and saved like any other entry field. Receivers may use them to say what each
+# picture shows; packs without labels are unchanged.
+LABEL_MAX = 80
+
+
+def validate_label(label):
+    if not isinstance(label, str):
+        raise ValueError("A reference label must be text.")
+    if label != label.strip() or len(label) > LABEL_MAX or any(c in label for c in "<>\n\r"):
+        raise ValueError(f"Invalid reference label {label!r}: use one line of at most {LABEL_MAX} characters, "
+                         "without angle brackets or surrounding spaces.")
+    return label
+
+
+def set_labels(pack, text):
+    """A copy of the pack with one label per line of text, in entry order; an empty line clears that entry's label."""
+    validate_pack(pack)
+    lines = [line.strip() for line in (text or "").splitlines()]
+    while lines and not lines[-1]:
+        lines.pop()
+    if len(lines) > len(pack["entries"]):
+        raise ValueError(f"{len(lines)} labels for {len(pack['entries'])} reference(s) in {pack.get('name', 'this pack')}. "
+                         "Write one label per line, in the pack's image order.")
+    entries = []
+    for i, entry in enumerate(pack["entries"]):
+        entry = dict(entry)
+        if i < len(lines):
+            if lines[i]:
+                entry["label"] = validate_label(lines[i])
+            else:
+                entry.pop("label", None)
+        entries.append(entry)
+    return validate_pack({**pack, "entries": entries})
+
+
 def validate_pack(pack, require_vision=True):
     if not isinstance(pack, dict) or pack.get("format") != FORMAT or pack.get("version") != VERSION:
         raise ValueError("Not a supported BExplains RefPack.")
@@ -28,6 +64,8 @@ def validate_pack(pack, require_vision=True):
     if not isinstance(entries, list) or not entries:
         raise ValueError("A RefPack must contain at least one reference.")
     for e in entries:
+        if "label" in e:
+            validate_label(e["label"])
         if e.get("kind") == "audio":
             validate_tensor(e.get("audio_latent"), "audio latent")
             continue
@@ -94,7 +132,7 @@ def validate_aliases(references):
             raise ValueError("Reference aliases must be text.")
         if not alias:
             continue
-        if alias != alias.strip() or any(c in alias for c in "<>\n\r") or alias.casefold() in H3_CONTROL_TAG_NAMES or re.fullmatch(r"(?:Subject|Character|Item|Picture|Video|Audio|Motion|Outfit|Location|Style)\s+(?:\d+|N)", alias, re.I):
+        if alias != alias.strip() or any(c in alias for c in "<>\n\r") or alias.casefold() in H3_CONTROL_TAG_NAMES or re.fullmatch(r"(?:Subject|Character|Item|Picture|Video|Audio|Motion|Outfit|Location|Style|Pose|Keyframe)\s+(?:\d+|N)", alias, re.I):
             raise ValueError(f"Invalid or reserved reference alias: {alias!r}. Enter a name without angle brackets.")
         if alias.casefold() in used:
             raise ValueError(f"Duplicate reference alias: <{alias}>. Use a unique alias for each group.")
@@ -116,7 +154,7 @@ def _add_pack_metadata(pack, references=None, role="subject", role_id=0, alias="
         return references
     if role not in ROLES:
         raise ValueError("Unknown reference role.")
-    if role in ("subject", "character", "item", "outfit", "location", "style") and any(e["kind"] != "image" for e in pack["entries"]):
+    if role in ("subject", "character", "item", "outfit", "location", "style", "pose", "keyframe") and any(e["kind"] != "image" for e in pack["entries"]):
         raise ValueError(f"A {role} pack must contain images, not a video.")
     if role in ("video", "motion") and any(e["kind"] != "video" for e in pack["entries"]):
         raise ValueError(f"The {role} role requires video references.")

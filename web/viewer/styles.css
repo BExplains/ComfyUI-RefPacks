@@ -127,3 +127,12 @@ th { color: var(--muted); }
   #summary { flex-direction: column; gap: 12px; }
   .cards { grid-template-columns: repeat(auto-fill,minmax(min(138px,100%),1fr)); }
 }
+
+.pack-defaults { margin-top: 16px; }
+.pack-defaults h2 { font-size: 1rem; }
+.pack-defaults .actions { align-items: center; margin-top: 6px; overflow-wrap: anywhere; }
+.pack-defaults .actions span { min-width: 7em; }
+.pack-defaults input, .pack-defaults select {
+  background: var(--panel); color: inherit; font: inherit; max-width: 100%;
+  border: 1px solid var(--bright); border-radius: 7px; padding: 6px 10px;
+}
