@@ -49,6 +49,26 @@ def read_reference(source):
     return value
 
 
+def maximum_megapixels(source):
+    """Largest visual entry resolution; smaller entries stay unchanged below it."""
+    value = read_reference(source)
+    entries = value["entries"] if "entries" in value else [
+        entry for group in value.get("groups", []) for entry in group["entries"]]
+    resolutions = []
+    for entry in entries:
+        if entry.get("kind") not in ("image", "video"):
+            continue
+        vision = entry.get("vision")
+        if vision is None or len(vision.shape) < 3:
+            continue
+        height, width = int(vision.shape[1]), int(vision.shape[2])
+        if height > 0 and width > 0:
+            resolutions.append(height * width / 1_000_000)
+    if not resolutions:
+        raise ValueError("This pack has no visual entries to limit.")
+    return max(resolutions)
+
+
 def chain_reference(recipe, file_path, depth=0, budget=None):
     if budget is None:
         budget = [256]

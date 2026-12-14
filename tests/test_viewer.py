@@ -215,6 +215,20 @@ class ViewerRoutesTests(unittest.IsolatedAsyncioTestCase):
         for path in paths:
             path.unlink()
 
+    async def test_megapixel_limit_follows_asset_resolution(self):
+        pack = h.pack(count=2)
+        pack['entries'][1]['vision'] = torch.rand(1, 64, 64, 3)
+        destination = h.nodes.ROOT / 'megapixel-limit.safetensors'
+        self.addCleanup(destination.unlink, missing_ok=True)
+        h.storage.save_pack(pack, destination)
+        response = await self.client.get('/refpacks/inspect/megapixels',
+                                         params={'filename': destination.name})
+        self.assertEqual(response.status, 200)
+        self.assertAlmostEqual((await response.json())['megapixels'], 64 * 64 / 1_000_000)
+        response = await self.client.get('/refpacks/inspect/megapixels',
+                                         params={'filename': '../outside.safetensors'})
+        self.assertEqual(response.status, 400)
+
     async def test_chain_rejects_path_escape_and_missing_execution(self):
         for recipe in [
             {'op': 'file', 'kind': 'asset', 'filename': '../outside.safetensors'},

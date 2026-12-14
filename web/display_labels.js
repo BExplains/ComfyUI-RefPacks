@@ -2,7 +2,7 @@ import { app } from "../../scripts/app.js";
 
 const labels = {
   use_only_referenced: "Use Only Referenced Packs",
-  reference_megapixels: "Reference Megapixels",
+  reference_megapixels: "Max. MP",
   reference_map_and_prompt: "Reference Map and Prompt",
   original_images_or_frames: "Original Images or Frames",
   refpack: "RefPack",
