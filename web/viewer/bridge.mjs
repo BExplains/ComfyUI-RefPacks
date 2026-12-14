@@ -12,6 +12,14 @@ export async function nodeFile(query) {
   const info = await (await request("info", source)).json();
   return {
     ...info,
+    async defaults(change) {
+      if (source.get("kind") !== "asset" || source.has("token")) return;
+      const response = await fetch(new URL("defaults?" + source, root), change
+        ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(change) }
+        : { cache: "no-store" });
+      if (!response.ok) throw new Error(await response.text());
+      return response.json();
+    },
     async video(entry) {
       const params = new URLSearchParams(source);
       params.set("entry", entry);

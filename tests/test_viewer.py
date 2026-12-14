@@ -18,7 +18,7 @@ import torch
 import test_refpacks as h
 from bexplains_refpacks import viewer
 from bexplains_refpacks.viewer_chain import chain_reference
-from bexplains_refpacks.core import merge_bundles, set_defaults
+from bexplains_refpacks.core import merge_bundles
 
 
 class ViewerTests(unittest.TestCase):
@@ -41,13 +41,6 @@ class ViewerTests(unittest.TestCase):
         self.assertEqual(snapshot.read(low+header_length+8, high+header_length+8), data[low+header_length+8:high+header_length+8])
         with self.assertRaisesRegex(LookupError, 'released'):
             snapshot.read(0, snapshot.size)
-
-    def test_pack_metadata_goes_in_the_virtual_header(self):
-        pack = set_defaults(h.pack(), 'pose', 'Dip')
-        snapshot = viewer.Snapshot(pack)
-        header = json.loads(snapshot.header[8:])['__metadata__']
-        self.assertEqual((header['refpacks.default_role'], header['refpacks.default_alias']), ('pose', 'Dip'))
-        self.assertNotIn('metadata', json.loads(header['bexplains_refpack']))
 
     def test_node_wrapper_preserves_outputs_widgets_and_existing_ui(self):
         node = h.nodes.BExplainsInspectRefPacks()
@@ -147,6 +140,19 @@ class ViewerRoutesTests(unittest.IsolatedAsyncioTestCase):
     async def asyncTearDown(self):
         await self.client.close()
 
+    async def test_edit_saved_defaults(self):
+        path = h.nodes.ROOT / 'saved-defaults.safetensors'
+        self.addCleanup(path.unlink, missing_ok=True)
+        result = h.shared_package.nodes.BExplainsSaveRefPack().save(h.pack(), 'saved-defaults', False)
+        self.assertEqual(result['ui']['refpacks_saved'], [path.name])
+        url = '/refpacks/inspect/defaults?filename=' + path.name
+        data = await (await self.client.get(url)).json()
+        edit = dict(field='alias', value='Mai', revision=data['revision'])
+        self.assertEqual((await self.client.post(url, json=edit)).status, 200)
+        self.assertEqual((await (await self.client.get(url)).json())['values'], {'alias': 'Mai'})
+        self.assertEqual((await self.client.post(url, json=edit)).status, 400)
+        self.assertEqual((await self.client.post('/refpacks/inspect/defaults?filename=../x.safetensors', json=edit)).status, 400)
+
     async def test_saved_file_ranges_snapshot_and_path_containment(self):
         pack = h.pack()
         destination = h.nodes.ROOT / 'viewer.safetensors'
@@ -176,8 +182,8 @@ class ViewerRoutesTests(unittest.IsolatedAsyncioTestCase):
         first, second = h.pack(name='Person'), h.pack(count=2, name='Clothes')
         paths = [h.nodes.ROOT / name for name in ('chain-person.safetensors', 'chain-clothes.safetensors')]
         h.storage.save_pack(first, paths[0])
-        h.storage.save_pack(set_defaults(second, 'outfit', 'Clothes'), paths[1])
-        recipe = {'op': 'add', 'role': 'from pack', 'alias': '',
+        h.storage.save_pack(second, paths[1])
+        recipe = {'op': 'add', 'role': 'outfit', 'alias': 'Clothes',
                   'pack': {'op': 'file', 'kind': 'asset', 'filename': paths[1].name},
                   'references': {'op': 'add', 'role': 'character', 'alias': 'Person',
                                  'pack': {'op': 'file', 'kind': 'asset', 'filename': paths[0].name}}}

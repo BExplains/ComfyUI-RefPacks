@@ -85,10 +85,9 @@ class Snapshot:
                         "references": {**{k: v for k, v in value.items() if k != "groups"}, "groups": groups}}
             meta_key = "bexplains_references"
         else:
-            manifest = {**{k: v for k, v in value.items() if k not in ("entries", "metadata")}, "entries": entries(value["entries"], "references")}
+            manifest = {**{k: v for k, v in value.items() if k != "entries"}, "entries": entries(value["entries"], "references")}
             meta_key = "bexplains_refpack"
-        header = {} if "groups" in value else dict(value.get("metadata") or {})  # pack key/value pairs, as in a saved file
-        encoded = json.dumps({"__metadata__": {**header, meta_key: json.dumps(manifest)}, **descriptors}, ensure_ascii=False).encode("utf-8")
+        encoded = json.dumps({"__metadata__": {meta_key: json.dumps(manifest)}, **descriptors}, ensure_ascii=False).encode("utf-8")
         encoded += b" " * (-len(encoded) % 8)
         self.header = struct.pack("<Q", len(encoded)) + encoded
         self.size = len(self.header) + offset

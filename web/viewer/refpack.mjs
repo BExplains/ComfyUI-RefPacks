@@ -11,7 +11,7 @@ const targets = ["h3", "h3_image", "h3_video"];
 const waveformKeys = ["waveform_key", "audio_waveform_key"];
 const pointers = ["latent_key", "vision_key", "audio_latent_key", ...waveformKeys];
 const textFields = ["name", "label", "target", "source_target", "encoder_class", "source_file", "description", "frame_policy", "address", "alias"];
-const common = [...textFields.slice(0, 7), "tags"];
+const common = [...textFields.slice(0, 7), "tags", "custom_metadata"];
 const measures = ["duration_seconds", "fps", "source_sample_rate", "vae_sample_rate", "sample_rate", "channels", "ref_audio_t",
   "frame_count", "source_frame_count", "original_resampled_frames"];
 const object = value => value !== null && typeof value === "object" && !Array.isArray(value);

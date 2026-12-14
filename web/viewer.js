@@ -1,3 +1,4 @@
+import { savedAsset, suggest, installDefaults } from "./viewer/defaults.mjs";
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 import { prepareRefPack } from "./viewer/prepare.mjs";
@@ -208,7 +209,7 @@ function showViewer(node, file, prepare = false) {
   frame.style.cssText = "display:block;width:100%;flex:1;min-height:0;border:0";
   const base = api.apiURL("/refpacks/viewer/index.html");
   const open = (query = "") => { frame.src = base + (query ? `?${query}` : ""); };
-  const filename = node?.widgets?.find(w => w.name === "filename")?.value;
+  const filename = savedAsset(node, app) ?? (node?.comfyClass === "BExplainsLoadRefPacksReferences" ? node.widgets?.find(w => w.name === "filename")?.value : null);
   const type = node?.comfyClass;
   let chainStatus;
   function preparationButton(target) {
@@ -260,9 +261,18 @@ function showViewer(node, file, prepare = false) {
       status.textContent = `Reference chain unavailable\n\n${error.message}`;
       if (error.prepareNode) status.append(preparationButton(error.prepareNode));
     });
-  } else if (["BExplainsLoadRefPack", "BExplainsLoadRefPacksReferences"].includes(type) && typeof filename === "string" && filename) {
+  } else if (["BExplainsSaveRefPack", "BExplainsLoadRefPack", "BExplainsLoadRefPacksReferences"].includes(type) && typeof filename === "string" && filename) {
     title.textContent = `RefPack Viewer · ${filename}`;
-    open(new URLSearchParams({ kind: type === "BExplainsLoadRefPack" ? "asset" : "bundle", filename }));
+    open(new URLSearchParams({ kind: type === "BExplainsLoadRefPacksReferences" ? "bundle" : "asset", filename }));
+    const edited = event => {
+      const data = event.data;
+      if (event.origin !== location.origin || event.source !== frame.contentWindow ||
+          data?.type !== "refpacks-default" || data.filename !== filename ||
+          savedAsset(node, app) !== filename || !["alias", "role"].includes(data.field)) return;
+      suggest(node, app, api, null, { [data.field]: data.value });
+    };
+    window.addEventListener("message", edited);
+    modal.addEventListener("close", () => window.removeEventListener("message", edited), {once: true});
   } else if (node && nodeSnapshots(node).length) {
     const select = document.createElement("select");
     for (const item of nodeSnapshots(node)) {
@@ -317,6 +327,7 @@ app.registerExtension({
   },
   beforeRegisterNodeDef(nodeType, data) {
     if (!data.input?.hidden?.refpacks_viewer_id) return;
+    installDefaults(nodeType.prototype, data.name, app, api);
     nodeType.prototype._refpacksCanPrepare = Boolean(data.output?.includes("BEXPLAINS_REFPACK") &&
       !data.output_node && data.name !== "BExplainsLoadRefPack");
     const created = nodeType.prototype.onNodeCreated;
@@ -368,6 +379,7 @@ app.registerExtension({
     nodeType.prototype.onExecuted = function(message) {
       executed?.apply(this, arguments);
       this._refpacksViewer = message.refpacks_viewer ?? [];
+      this._refpacksSaved = message.refpacks_saved?.[0];
     };
     const menu = nodeType.prototype.getExtraMenuOptions;
     nodeType.prototype.getExtraMenuOptions = function(_, options) {

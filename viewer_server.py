@@ -9,6 +9,7 @@ from .nodes import _path, _references_path
 from .viewer import MAX_READ, get_snapshot, remember
 from .viewer_chain import chain_reference
 from .viewer_video import encode_video
+from .defaults import defaults
 
 
 def file_path(kind, filename):
@@ -32,6 +33,22 @@ async def chain(request):
         token = remember(references, "Reference chain")
         return web.json_response({"token": token, "groups": len(references["groups"])}, headers={"Cache-Control": "no-store"})
     except (ValueError, TypeError, KeyError, OSError, LookupError) as error:
+        raise web.HTTPBadRequest(text=str(error))
+
+
+async def asset_defaults(request):
+    try:
+        path = file_path("asset", request.query["filename"])
+        change = None
+        if request.method == "POST":
+            if request.content_type != "application/json":
+                raise web.HTTPUnsupportedMediaType()
+            change = await request.json()
+            if not isinstance(change, dict):
+                raise ValueError("Expected a default edit.")
+        result = await asyncio.to_thread(defaults, path, change)
+        return web.json_response(result, headers={"Cache-Control": "no-store"})
+    except (ValueError, OSError, LookupError, TypeError) as error:
         raise web.HTTPBadRequest(text=str(error))
 
 
@@ -92,6 +109,8 @@ async def brand_asset(request):
 
 def register_routes():
     routes = PromptServer.instance.routes
+    routes.get("/refpacks/inspect/defaults")(asset_defaults)
+    routes.post("/refpacks/inspect/defaults")(asset_defaults)
     routes.get("/refpacks/inspect/info")(info)
     routes.get("/refpacks/inspect/read")(read)
     routes.post("/refpacks/inspect/chain")(chain)

@@ -55,66 +55,6 @@ def set_labels(pack, text):
     return validate_pack({**pack, "entries": entries})
 
 
-# LOCAL PATCH (2026-12-08, jjdejong): a pack may store a default role and alias, chosen when it is created.
-# Add RefPack's "from pack" role uses them; an explicit role or alias on Add RefPack still wins.
-FROM_PACK = "from pack"
-KEEP, CLEAR = "(unchanged)", "(none)"
-
-
-def _check_alias(alias):
-    validate_aliases({"groups": [{"alias": alias}]})
-    return alias
-
-
-# Pack metadata: string key/value pairs stored in the safetensors header beside the manifest.
-# Keys used by RefPacks itself start with "refpacks." (model-specific ones with "refpacks.<model>.");
-# third parties and local installs use their own prefix.
-ROLE_KEY, ALIAS_KEY = "refpacks.default_role", "refpacks.default_alias"
-_LEGACY_KEYS = {"default_role": ROLE_KEY, "default_alias": ALIAS_KEY}  # early versions of this feature
-MANIFEST_KEYS = ("bexplains_refpack", "bexplains_references")
-
-
-def pack_metadata(pack):
-    """The pack's key/value metadata, including values stored by early versions under top-level keys."""
-    metadata = dict(pack.get("metadata") or {})
-    for old, new in _LEGACY_KEYS.items():
-        if old in pack:
-            metadata.setdefault(new, pack[old])
-    return metadata
-
-
-def with_header_metadata(manifest, header_metadata):
-    """Attach the header's key/value pairs (all but the manifest itself) to a loaded pack manifest."""
-    metadata = {k: v for k, v in (header_metadata or {}).items() if k not in MANIFEST_KEYS}
-    metadata = {**pack_metadata(manifest), **metadata}
-    for old in _LEGACY_KEYS:
-        manifest.pop(old, None)
-    manifest.pop("metadata", None)
-    if metadata:
-        manifest["metadata"] = metadata
-    return manifest
-
-
-def set_defaults(pack, role=KEEP, alias=""):
-    """A copy of the pack with its stored default role and alias set, kept (KEEP / empty alias) or cleared (CLEAR)."""
-    validate_pack(pack)
-    result = {k: v for k, v in pack.items() if k not in _LEGACY_KEYS}
-    metadata = pack_metadata(pack)
-    if role == CLEAR:
-        metadata.pop(ROLE_KEY, None)
-    elif role != KEEP:
-        metadata[ROLE_KEY] = role
-    alias = (alias or "").strip()
-    if alias == CLEAR:
-        metadata.pop(ALIAS_KEY, None)
-    elif alias:
-        metadata[ALIAS_KEY] = alias
-    result.pop("metadata", None)
-    if metadata:
-        result["metadata"] = metadata
-    return validate_pack(result)
-
-
 def validate_pack(pack, require_vision=True):
     if not isinstance(pack, dict) or pack.get("format") != FORMAT or pack.get("version") != VERSION:
         raise ValueError("Not a supported BExplains RefPack.")
@@ -123,16 +63,6 @@ def validate_pack(pack, require_vision=True):
     entries = pack.get("entries")
     if not isinstance(entries, list) or not entries:
         raise ValueError("A RefPack must contain at least one reference.")
-    if "metadata" in pack and not (isinstance(pack["metadata"], dict)
-                                   and all(isinstance(k, str) and isinstance(v, str) for k, v in pack["metadata"].items())):
-        raise ValueError("RefPack metadata must map text keys to text values.")
-    if set(pack.get("metadata") or {}) & set(MANIFEST_KEYS):
-        raise ValueError("RefPack metadata cannot use the manifest keys bexplains_refpack or bexplains_references.")
-    metadata = pack_metadata(pack)
-    if ROLE_KEY in metadata and metadata[ROLE_KEY] not in ROLES:
-        raise ValueError(f"Unknown default role {metadata[ROLE_KEY]!r} stored in this RefPack.")
-    if ALIAS_KEY in metadata:
-        _check_alias(metadata[ALIAS_KEY])
     for e in entries:
         if "label" in e:
             validate_label(e["label"])
@@ -222,14 +152,6 @@ def _add_pack_metadata(pack, references=None, role="subject", role_id=0, alias="
     references = references or empty_set()
     if pack is None:
         return references
-    stored = pack_metadata(pack)
-    if role == FROM_PACK:
-        role = stored.get(ROLE_KEY)
-        if not role:
-            raise ValueError(f"{pack.get('name', 'This pack')} has no stored role. Choose a role on Add RefPack, "
-                             "or store one with Label RefPack when creating the pack.")
-    if not alias.strip():
-        alias = stored.get(ALIAS_KEY, "")
     if role not in ROLES:
         raise ValueError("Unknown reference role.")
     if role in ("subject", "character", "item", "outfit", "location", "style", "pose", "keyframe") and any(e["kind"] != "image" for e in pack["entries"]):
