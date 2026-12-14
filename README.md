@@ -13,7 +13,7 @@ RefPacks stores cached image, video and audio reference data together with the m
 
 This is the shared package. Model-specific preparation and prompting belong in separate collections, starting with **[MiniMax H3 RefPacks](https://github.com/BExplains/ComfyUI-MiniMax-H3-RefPacks)**. Installing the H3 collection is optional unless you want to use H3 nodes or workflows.
 
-**Version 1.4.0.** The included Flux 2 and LTXV 0.9.8 adapters are **experimental testing integrations, not officially supported model integrations**. Publishing the shared package does not change their validation status.
+**Version 1.4.1.** The included Flux 2 and LTXV 0.9.8 adapters are **experimental testing integrations, not officially supported model integrations**. Publishing the shared package does not change their validation status.
 
 ## Contents
 
@@ -336,7 +336,7 @@ Individual assets contain cached tensors and metadata such as `target`, `source_
 
 The scene container embeds the complete tensor data plus an ordered JSON manifest, including collection name, group names, roles, IDs, encoder provenance, source labels and entry metadata. No ZIP extraction, external pack links or separate sidecar file is needed. Tensors are saved losslessly on CPU without pickle.
 
-The application version **1.4.0** is separate from the on-disk format versions.
+The application version **1.4.1** is separate from the on-disk format versions.
 
 ### Named references and per-shot selection
 
