@@ -40,7 +40,7 @@ function json(source, location) {
 }
 
 const packKeys = {
-  "refpacks.default_role": value => validRoles.includes(value) || ["pose", "keyframe"].includes(value),
+  "refpacks.default_role": value => validRoles.includes(value),
   "refpacks.default_alias": value => /^[^<>\n]{1,64}$/.test(value.trim()),
 };
 
