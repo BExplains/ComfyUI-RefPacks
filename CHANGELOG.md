@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Add **Max. MP** (`reference_megapixels`) to Load RefPack. Loaded image and video latents are anti-aliased and resampled down to the selected resolution with their aspect ratio preserved before the asset is added to a reference chain. Latents are never enlarged above their saved resolution. `0` keeps the saved resolution; the file and cached pixels are not changed. Each downscale entry and the total time are written to the RefPacks performance log. The widget maximum follows the largest visual entry's original resolution so higher values cannot be entered, while entries already below the selected target are left unchanged.
+- Add **Max. MP** (`reference_megapixels`) to Load RefPack. Loaded image and video latents are anti-aliased and resampled down to the selected resolution with their aspect ratio preserved before the asset is added to a reference chain. Latents are never enlarged above their saved resolution. `0` keeps the saved resolution; the file and cached pixels are not changed. Each downscale entry and the total time are written to the RefPacks performance log. The widget maximum follows the largest visual entry's original resolution rounded up to the field step so higher values cannot be entered, while entries already below the selected target are left unchanged.
 
 ## 1.4.1 — 2026-12-14
 

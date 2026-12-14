@@ -53,7 +53,7 @@ class BExplainsLoadRefPack:
     def INPUT_TYPES(cls):
         return {"required": {"filename": (_files(),), "enabled": ("BOOLEAN", {"default": True}),
             "reference_megapixels": ("FLOAT", {"default": 0.0, "min": 0.0, "max": 8.0, "step": 0.05,
-                "tooltip": "Target reference resolution in megapixels. Each image or video latent is anti-aliased and resampled down to this size while preserving its aspect ratio; it is never enlarged above the saved resolution. The maximum follows the largest visual entry's original resolution; smaller entries below the selected size are left unchanged. 0 keeps the saved resolution."})}}
+                "tooltip": "Target reference resolution in megapixels. Each image or video latent is anti-aliased and resampled down to this size while preserving its aspect ratio; it is never enlarged above the saved resolution. The maximum follows the largest visual entry's original resolution rounded up to the field step; smaller entries below the selected size are left unchanged. 0 keeps the saved resolution."})}}
     RETURN_TYPES = (PACK_TYPE,)
     RETURN_NAMES = ("refpack",)
     FUNCTION = "load"

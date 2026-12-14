@@ -21,6 +21,16 @@ assert.equal(widget.value, 0.3);
 assert.equal(widget.inputEl.value, "0.3");
 assert.deepEqual(calls, [0.3]);
 
+const aligned = {
+  name: "reference_megapixels", value: 1.98, options: { min: 0, max: 8, step: 0.05 },
+  inputEl: { value: "1.98", max: "8", addEventListener() {} },
+  callback() {},
+};
+applyMegapixelLimit(node, aligned, 1.982464);
+assert.equal(aligned.options.max, 2);
+assert.equal(aligned.max, 2);
+assert.equal(aligned.inputEl.max, "2");
+
 const guardedCalls = [];
 const guarded = {
   name: "reference_megapixels", value: 0.1, options: { max: 0.3 },

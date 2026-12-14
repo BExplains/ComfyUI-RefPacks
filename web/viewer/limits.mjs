@@ -6,8 +6,13 @@ function rounded(value) {
   return Math.round(value * 1_000_000) / 1_000_000;
 }
 
+function allowedMaximum(value, step) {
+  const size = Number(step) > 0 ? Number(step) : 0.05;
+  return Math.max(0, rounded(Math.ceil(value / size) * size));
+}
+
 export function applyMegapixelLimit(node, widget, value) {
-  const max = Math.max(0, rounded(value));
+  const max = allowedMaximum(value, widget.options?.step);
   widget.options = widget.options ?? {};
   widget.options.max = max;
   widget.max = max;
