@@ -11,7 +11,7 @@ const targets = ["h3", "h3_image", "h3_video"];
 const waveformKeys = ["waveform_key", "audio_waveform_key"];
 const pointers = ["latent_key", "vision_key", "audio_latent_key", ...waveformKeys];
 const textFields = ["name", "label", "target", "source_target", "encoder_class", "source_file", "description", "frame_policy", "address", "alias"];
-const common = [...textFields.slice(0, 7), "tags", "custom_metadata"];
+const common = [...textFields.slice(0, 7), "tags"];
 const measures = ["duration_seconds", "fps", "source_sample_rate", "vae_sample_rate", "sample_rate", "channels", "ref_audio_t",
   "frame_count", "source_frame_count", "original_resampled_frames"];
 const object = value => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -38,11 +38,6 @@ function json(source, location) {
   }
   return data;
 }
-
-const packKeys = {
-  "refpacks.default_role": value => validRoles.includes(value),
-  "refpacks.default_alias": value => /^[^<>\n]{1,64}$/.test(value.trim()),
-};
 
 function fields(record, known, path, add) {
   for (const [key, value] of Object.entries(record)) {
@@ -87,15 +82,8 @@ export async function inspect(file) {
   fields(manifest, ["format", "version", ...common, ...(bundle ? ["references"] : ["entries", "role", "role_id", "subject_id", "address", "addressing"])], "manifest", add);
   if (typeof manifest.name !== "string" || !manifest.name.trim()) add("Notice", "manifest.name", "No saved name. The filename is shown.");
   const extra = Object.fromEntries(Object.entries(metadata).filter(([name]) => name !== key));
-  for (const [name, value] of Object.entries(extra)) {
-    // Official pack keys (refpacks.*) that this version knows: a stored default role and alias.
-    if (!bundle && typeof value === "string" && Object.hasOwn(packKeys, name)) {
-      if (!packKeys[name](value)) add("Malformed", "__metadata__." + name, "Unknown value " + JSON.stringify(value) + ".");
-      continue;
-    }
-    add(typeof value === "string" ? "Unsupported" : "Malformed", "__metadata__." + name,
-      typeof value === "string" ? "Additional metadata is available in Raw metadata." : "Safetensors metadata values must be strings.");
-  }
+  for (const [name, value] of Object.entries(extra)) add(typeof value === "string" ? "Unsupported" : "Malformed", "__metadata__." + name,
+    typeof value === "string" ? "Additional metadata is available in Raw metadata." : "Safetensors metadata values must be strings.");
 
   const tensors = new Map();
   const ranges = [];
