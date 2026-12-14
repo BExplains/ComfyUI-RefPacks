@@ -15,7 +15,7 @@ const cachedOutputs = {};
 const documentListeners = {};
 const viewportListeners = new Set();
 const window = { innerWidth: 1280, innerHeight: 800,
-  addEventListener(_, fn) { viewportListeners.add(fn); },
+  addEventListener(type, fn) { if (type === "resize") viewportListeners.add(fn); },
   removeEventListener(_, fn) { viewportListeners.delete(fn); },
 };
 const document = {
@@ -48,7 +48,8 @@ const document = {
 };
 const code = fs.readFileSync(path.join(__dirname, '../web/viewer.js'), 'utf8').replace(/^import .*;\r?\n/gm, '')
   .replaceAll('import.meta.url', JSON.stringify('http://localhost/extensions/refpacks/viewer.js'));
-vm.runInNewContext(code, {
+const defaults = fs.readFileSync(path.join(__dirname, '../web/viewer/defaults.mjs'), 'utf8').replaceAll('export ', '');
+vm.runInNewContext(defaults + '\n' + code, {
   app: {
     registerExtension(value) { extension = value; },
     nodeOutputs: cachedOutputs,

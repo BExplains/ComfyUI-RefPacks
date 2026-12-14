@@ -45,7 +45,7 @@ class BExplainsSaveRefPack:
             filename += ".safetensors"
         path = save_pack(refpack, _path(filename), overwrite)
         text = f"Saved {filename}: {len(refpack['entries'])} reference(s), {Path(path).stat().st_size:,} bytes."
-        return {"ui": {"text": [text]}, "result": (refpack, filename)}
+        return {"ui": {"text": [text], "refpacks_saved": [filename]}, "result": (refpack, filename)}
 
 
 class BExplainsLoadRefPack:

@@ -112,6 +112,60 @@ function close() {
   byId("status").textContent = "RefPack closed.";
   byId("welcome").querySelector("[data-open]").focus();
 }
+async function renderDefaults(pack, heading) {
+  if (pack.bundle || !pack.file.defaults) return;
+  try {
+    const data = await pack.file.defaults();
+    if (!data || state.pack !== pack) return;
+    const section = el("section", "pack-defaults");
+    section.append(el("h2", "", "Defaults"));
+    let active;
+    for (const [field, label] of [["alias", "Default Alias"], ["role", "Default Role"]]) {
+      const row = el("div", "actions");
+      const value = data.values[field] || "";
+      const title = el("span", "", label);
+      function show() {
+        row.replaceChildren(title, el("strong", "", value || "Unset"), button("Edit", edit));
+      }
+      function edit() {
+        if (active) return;
+        active = true;
+        for (const b of section.querySelectorAll("button")) b.disabled = true;
+        const control = el(field === "role" ? "select" : "input");
+        control.setAttribute("aria-label", label);
+        if (field === "role") {
+          control.add(new Option("Unset", ""));
+          for (const role of data.roles) control.add(new Option(role, role));
+        }
+        control.value = value;
+        const save = button("Save", async () => {
+          save.disabled = true;
+          try {
+            const result = await pack.file.defaults({field, value: control.value, revision: data.revision});
+            parent.postMessage({type: "refpacks-default", filename: params.get("filename"), ...result}, location.origin);
+            if (state.pack === pack) await open(await nodeFile(location.search));
+          } catch (error) {
+            save.disabled = false;
+            if (state.pack === pack) setError(error.message);
+          }
+        });
+        row.replaceChildren(title, control, save, button("Cancel", () => {
+          if (save.disabled) return;
+          active = false;
+          show();
+          for (const b of section.querySelectorAll("button")) b.disabled = false;
+        }));
+        control.focus();
+      }
+      show();
+      section.append(row);
+    }
+    heading.append(section);
+  } catch (error) {
+    if (state.pack === pack) setError(error.message);
+  }
+}
+
 function renderHeader() {
   const pack = state.pack;
   const name = el("h1", "", pack.name);
@@ -129,6 +183,7 @@ function renderHeader() {
   choose.dataset.open = "";
   actions.append(choose, button("Close pack", close));
   byId("summary").replaceChildren(heading, actions);
+  renderDefaults(pack, heading);
 }
 function render() {
   observer?.disconnect();

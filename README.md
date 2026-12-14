@@ -153,6 +153,14 @@ The merger copies metadata containers without duplicating cached tensors or modi
 
 Loading restores the same ordered groups, entry order, roles and subject IDs. You can append more packs after loading without changing the stored file. Saving references does not save the prompt, sampler, model weights or the whole workflow.
 
+### Optional defaults for a saved pack
+
+Open the Viewer from Load RefPack or after a successful Save RefPack. Under **Defaults**, edit **Default Alias** or **Default Role** and save. Clear a value to remove that suggestion. Editing rewrites the file atomically, copying the existing tensor bytes without a VAE. Allow enough free space for a temporary copy. The Save node’s Overwrite switch controls full saves, which can replace these edits.
+
+Selecting a file on Load or directly connecting Load or Save to Add RefPack fills available defaults into the existing widgets. Editing a default in the Viewer updates that field on directly connected Add nodes. Missing or empty values leave the corresponding widget alone. Connected inputs take precedence. Edit or clear the widgets freely. Running or restoring a workflow uses its own values.
+
+The asset manifest stores optional `refpacks.default_alias` and `refpacks.default_role` in `custom_metadata`. The `refpacks.` prefix is reserved for official extensions. Use your own prefix for third-party data.
+
 ## Node reference
 
 ### Asset and scene nodes
