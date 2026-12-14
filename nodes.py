@@ -3,7 +3,7 @@ import time
 from pathlib import Path
 import torch
 import folder_paths
-from .core import FORMAT, VERSION, ROLES, add_pack, validate_pack, merge_bundles
+from .core import FORMAT, VERSION, ROLES, add_pack, validate_pack, merge_bundles, scale_pack
 from .storage import load_pack, save_pack, load_references, save_references, REFERENCES_SUFFIX
 from .diagnostics import log
 CATEGORY = "BExplains/RefPacks"
@@ -51,30 +51,35 @@ class BExplainsSaveRefPack:
 class BExplainsLoadRefPack:
     @classmethod
     def INPUT_TYPES(cls):
-        return {"required": {"filename": (_files(),), "enabled": ("BOOLEAN", {"default": True})}}
+        return {"required": {"filename": (_files(),), "enabled": ("BOOLEAN", {"default": True}),
+            "reference_megapixels": ("FLOAT", {"default": 0.0, "min": 0.0, "max": 8.0, "step": 0.05,
+                "tooltip": "Target reference resolution in megapixels. Each image or video latent is anti-aliased and resampled down to this size while preserving its aspect ratio; it is never enlarged above the saved resolution. The maximum follows the largest visual entry's original resolution rounded up to the field step; smaller entries below the selected size are left unchanged. 0 keeps the saved resolution."})}}
     RETURN_TYPES = (PACK_TYPE,)
     RETURN_NAMES = ("refpack",)
     FUNCTION = "load"
     CATEGORY = CATEGORY
 
-    def load(self, filename, enabled):
+    def load(self, filename, enabled, reference_megapixels=0.0):
         if not enabled:
             return (None,)
         started = time.perf_counter()
         result = load_pack(_path(filename))
         result["source_file"] = filename
+        if reference_megapixels and reference_megapixels > 0:
+            result = scale_pack(result, reference_megapixels)
+            result["source_file"] = filename
         log(f"Loaded {filename}: {time.perf_counter()-started:.3f}s")
         return (result,)
 
     @classmethod
-    def IS_CHANGED(cls, filename, enabled):
+    def IS_CHANGED(cls, filename, enabled, reference_megapixels=0.0):
         if not enabled:
             return "disabled"
         p = _path(filename)
         if not p.exists():
             return "missing"
         s = p.stat()
-        return (s.st_mtime_ns, s.st_size)
+        return (s.st_mtime_ns, s.st_size, reference_megapixels)
 
 
 

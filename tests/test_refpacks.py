@@ -158,6 +158,61 @@ class RefPacksTests(unittest.TestCase):
         self.assertIn('<Picture 1> -> inspect_test.safetensors',result)
         self.assertNotIn('stale_name',result)
 
+    def test_loader_scales_latents_to_reference_megapixels(self):
+        filename='scaled_test.safetensors'
+        p=pack(count=2)
+        for entry in p['entries']:
+            entry['vision']=torch.rand(1,256,512,3)
+            entry['latent']=torch.rand(1,24,1,16,32)
+            entry['latent_h'],entry['latent_w']=16,32
+        storage.save_pack(p,nodes.ROOT/filename)
+        output=io.StringIO()
+        with contextlib.redirect_stdout(output):
+            loaded=nodes.BExplainsLoadRefPack().load(filename,True,0.032768)[0]
+        self.assertIn('Downscaled reference entry 1 (image) latent 16x32 -> 8x16',output.getvalue())
+        self.assertIn('Reference downscaling finished: 2 latent(s)',output.getvalue())
+        for entry in loaded['entries']:
+            self.assertEqual(tuple(entry['latent'].shape),(1,24,1,8,16))
+            self.assertEqual((entry['latent_h'],entry['latent_w']),(8,16))
+            self.assertEqual(tuple(entry['vision'].shape),(1,256,512,3))
+        unscaled=nodes.BExplainsLoadRefPack().load(filename,True,0.0)[0]
+        self.assertEqual(tuple(unscaled['entries'][0]['latent'].shape),(1,24,1,16,32))
+        upscaled=nodes.BExplainsLoadRefPack().load(filename,True,8.0)[0]
+        self.assertEqual(tuple(upscaled['entries'][0]['latent'].shape),(1,24,1,16,32))
+        self.assertTrue(torch.equal(upscaled['entries'][0]['latent'],unscaled['entries'][0]['latent']))
+
+    def test_loader_downscales_only_entries_above_the_target(self):
+        filename='scaled_mixed.safetensors'
+        p=pack(count=2)
+        p['entries'][0]['vision']=torch.rand(1,1000,1000,3)
+        p['entries'][0]['latent']=torch.rand(1,24,1,32,32)
+        p['entries'][1]['vision']=torch.rand(1,400,500,3)
+        p['entries'][1]['latent']=torch.full((1,24,1,16,16),0.5)
+        small=p['entries'][1]['latent'].clone()
+        storage.save_pack(p,nodes.ROOT/filename)
+        loaded=nodes.BExplainsLoadRefPack().load(filename,True,0.5)[0]
+        self.assertEqual(tuple(loaded['entries'][0]['latent'].shape),(1,24,1,22,22))
+        self.assertEqual(tuple(loaded['entries'][1]['latent'].shape),(1,24,1,16,16))
+        self.assertTrue(torch.equal(loaded['entries'][1]['latent'],small))
+
+    def test_loader_scales_4d_images_and_preserves_video_frames(self):
+        image_pack=pack(name='flux');image_pack['target']='flux2'
+        image_pack['entries'][0]['latent']=torch.rand(1,128,16,32,dtype=torch.bfloat16)
+        image_pack['entries'][0]['vision']=torch.rand(1,256,512,3)
+        storage.save_pack(image_pack,nodes.ROOT/'scaled_flux.safetensors')
+        image=nodes.BExplainsLoadRefPack().load('scaled_flux.safetensors',True,0.032768)[0]
+        self.assertEqual(tuple(image['entries'][0]['latent'].shape),(1,128,8,16))
+        self.assertEqual(image['entries'][0]['latent'].dtype,torch.bfloat16)
+
+        video_pack=pack('video');video_pack['entries'][0]['latent']=torch.rand(1,24,7,16,32)
+        video_pack['entries'][0]['vision']=torch.rand(2,256,512,3)
+        storage.save_pack(video_pack,nodes.ROOT/'scaled_video.safetensors')
+        video=nodes.BExplainsLoadRefPack().load('scaled_video.safetensors',True,0.032768)[0]
+        self.assertEqual(tuple(video['entries'][0]['latent'].shape),(1,24,7,8,16))
+        self.assertEqual(video['entries'][0]['timestamps'],[0.0,0.5])
+        original=nodes.BExplainsLoadRefPack().load('scaled_video.safetensors',True,8.0)[0]
+        self.assertEqual(tuple(original['entries'][0]['latent'].shape),(1,24,7,16,32))
+
     def test_inspector_locates_picture_eight_without_encoder_and_preserves_set(self):
         person=pack(count=6,name='Yoleida');person['source_file']='people/yoleida.safetensors'
         props=pack(count=3,name='Props');props['source_file']='props/studio.safetensors'

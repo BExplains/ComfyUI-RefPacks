@@ -168,7 +168,7 @@ The asset manifest stores optional `refpacks.default_alias` and `refpacks.defaul
 | Display name | Internal ID | Inputs | Outputs |
 | --- | --- | --- | --- |
 | BExplains Save RefPack | `BExplainsSaveRefPack` | `refpack`, `filename`, `overwrite` | Original `refpack`, complete `filename` |
-| BExplains Load RefPack | `BExplainsLoadRefPack` | File selection, `enabled` | `refpack`; disabled returns no pack |
+| BExplains Load RefPack | `BExplainsLoadRefPack` | File selection, `enabled`, `reference_megapixels` | `refpack`; disabled returns no pack |
 | BExplains Add RefPack | `BExplainsAddRefPack` | `refpack`, `role`, optional previous `references` | Assembled `references` |
 | BExplains Merge RefPack Bundles | `BExplainsMergeRefPackBundles` | Two or more bundles (expanding input slots, up to 64) | Combined `references` |
 | BExplains Save RefPack Bundles | `BExplainsSaveRefPacksReferences` | `references`, `filename`, `overwrite` | Original `references`, complete `filename` |
@@ -372,6 +372,7 @@ Container compatibility is not latent-space compatibility. Copying, renaming or 
 
 ## Resolution and performance
 
+- **Max. MP** on **Load RefPack** resamples each image or video latent down to the selected resolution using anti-aliased interpolation while preserving its aspect ratio. It never enlarges a latent above its saved resolution, and entries already below the selected size are left unchanged. The field's maximum follows the largest visual entry's original resolution, rounded up to the field step, so a higher value cannot be entered. It changes the cached latent grid only; the stored file, cached pixels and source media are not modified. Leave it at `0` to use the saved resolution.
 - Shared image preparation resizes and center-crops to its requested encoding dimensions. Each batch image becomes its own entry.
 - The Flux 2 testing adapter uses multiples of 16; the LTXV testing adapter uses multiples of 32.
 - For LTXV, prepare the reference at the final video resolution. A mismatch is rejected before text encoding. Output length rounds up to `8n + 1`; the source FPS is stored as provenance, not automatically retimed by the receiver.

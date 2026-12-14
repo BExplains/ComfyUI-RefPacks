@@ -7,7 +7,7 @@ from server import PromptServer
 
 from .nodes import _path, _references_path
 from .viewer import MAX_READ, get_snapshot, remember
-from .viewer_chain import chain_reference
+from .viewer_chain import chain_reference, maximum_megapixels
 from .viewer_video import encode_video
 from .defaults import defaults
 
@@ -49,6 +49,15 @@ async def asset_defaults(request):
         result = await asyncio.to_thread(defaults, path, change)
         return web.json_response(result, headers={"Cache-Control": "no-store"})
     except (ValueError, OSError, LookupError, TypeError) as error:
+        raise web.HTTPBadRequest(text=str(error))
+
+
+async def megapixels(request):
+    try:
+        path = file_path("asset", request.query.get("filename", ""))
+        limit = await asyncio.to_thread(maximum_megapixels, path)
+        return web.json_response({"megapixels": limit}, headers={"Cache-Control": "no-store"})
+    except (ValueError, OSError, LookupError, TypeError, KeyError) as error:
         raise web.HTTPBadRequest(text=str(error))
 
 
@@ -111,6 +120,7 @@ def register_routes():
     routes = PromptServer.instance.routes
     routes.get("/refpacks/inspect/defaults")(asset_defaults)
     routes.post("/refpacks/inspect/defaults")(asset_defaults)
+    routes.get("/refpacks/inspect/megapixels")(megapixels)
     routes.get("/refpacks/inspect/info")(info)
     routes.get("/refpacks/inspect/read")(read)
     routes.post("/refpacks/inspect/chain")(chain)

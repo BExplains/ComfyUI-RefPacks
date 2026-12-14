@@ -1,7 +1,9 @@
 """Shared RefPack container, metadata and reference grouping."""
 import math
 import re
+import time
 import torch
+from .diagnostics import log
 
 FORMAT = "bexplains.refpack"
 VERSION = 1
@@ -53,6 +55,77 @@ def validate_pack(pack, require_vision=True):
                 if any(float(b) < float(a) for a, b in zip(ts, ts[1:])):
                     raise ValueError("Video timestamps must be in chronological order.")
     return pack
+
+def _even(value):
+    """Keep latent grids compatible with the 2x2 patchification used by the adapters."""
+    return max(2, int(round(value / 2.0)) * 2)
+
+
+def _resize_latent(latent, target_height, target_width):
+    """Downscale spatial dimensions with anti-aliased bilinear interpolation."""
+    dtype = latent.dtype
+    # Anti-aliased interpolation is not implemented for CPU half-precision weights.
+    source = latent.float() if dtype in (torch.float16, torch.bfloat16) else latent
+    if source.ndim == 5:
+        # PyTorch only supports anti-aliasing on 4D tensors; process each frame.
+        frames = source[0].permute(1, 0, 2, 3).contiguous()
+        frames = torch.nn.functional.interpolate(
+            frames, size=(target_height, target_width), mode="bilinear", align_corners=False, antialias=True)
+        result = frames.permute(1, 0, 2, 3).unsqueeze(0).contiguous()
+    else:
+        result = torch.nn.functional.interpolate(
+            source, size=(target_height, target_width), mode="bilinear", align_corners=False, antialias=True)
+    return result.to(dtype)
+
+
+def scale_pack(pack, reference_megapixels):
+    """Return a copy of a pack with image/video latents scaled to a target resolution.
+
+    The requested megapixels apply to the cached reference pixels, which provide the
+    source aspect ratio. Only the latent grid is resampled with anti-aliased bilinear
+    interpolation and it is never enlarged above the saved resolution. Cached pixels,
+    timestamps and other metadata stay untouched. A non-positive value returns the pack
+    as-is.
+    """
+    validate_pack(pack)
+    if reference_megapixels is None or reference_megapixels <= 0:
+        return pack
+    if not math.isfinite(reference_megapixels):
+        raise ValueError("Reference megapixels must be a finite positive number.")
+    started = time.perf_counter()
+    resized_count = 0
+    scaled = dict(pack)
+    scaled["entries"] = []
+    for index, entry in enumerate(pack["entries"]):
+        if entry["kind"] == "audio":
+            scaled["entries"].append(entry)
+            continue
+        vision = entry.get("vision")
+        if vision is None:
+            raise ValueError("This pack has no cached pixels, so its resolution cannot be scaled. Recreate it with the reference encoder.")
+        source_height, source_width = int(vision.shape[1]), int(vision.shape[2])
+        factor = min(1.0, math.sqrt(reference_megapixels * 1_000_000 / (source_height * source_width)))
+        latent = entry["latent"]
+        target_height = min(latent.shape[-2], _even(latent.shape[-2] * factor))
+        target_width = min(latent.shape[-1], _even(latent.shape[-1] * factor))
+        if (target_height, target_width) == tuple(latent.shape[-2:]):
+            scaled["entries"].append(entry)
+            continue
+        resized = _resize_latent(latent, target_height, target_width)
+        log(f"Downscaled {pack.get('name', 'reference')} entry {index + 1} ({entry['kind']}) latent "
+            f"{latent.shape[-2]}x{latent.shape[-1]} -> {target_height}x{target_width} at {reference_megapixels:g} MP.")
+        resized_count += 1
+        record = dict(entry)
+        record["latent"] = resized
+        if "latent_h" in record:
+            record["latent_h"] = target_height
+        if "latent_w" in record:
+            record["latent_w"] = target_width
+        scaled["entries"].append(record)
+    if resized_count:
+        log(f"Reference downscaling finished: {resized_count} latent(s) in {time.perf_counter()-started:.3f}s.")
+    return scaled
+
 
 def empty_set():
     return {"target": None, "groups": []}
