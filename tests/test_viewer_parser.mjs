@@ -86,3 +86,14 @@ test("real assets decode without diagnostics", { skip: !process.env.REFPACK_QA }
     }
   }
 });
+
+test("official refpacks.* pack keys are recognized; other header keys stay additional metadata", async () => {
+  const entries = [];
+  const make = extra => file({ __metadata__: { ...extra, bexplains_refpack: JSON.stringify({
+    format: "bexplains.refpack", version: 1, name: "Fixture", target: "h3", entries }) } });
+  const known = await inspect(make({ "refpacks.default_role": "pose", "refpacks.default_alias": "Dip" }));
+  assert.deepEqual(known.issues.filter(issue => issue.field.startsWith("__metadata__")), []);
+  const bad = await inspect(make({ "refpacks.default_role": "villain", "mypizzajoint.crust": "thin" }));
+  const fields = Object.fromEntries(bad.issues.filter(issue => issue.field.startsWith("__metadata__")).map(issue => [issue.field, issue.type]));
+  assert.deepEqual(fields, { "__metadata__.refpacks.default_role": "Malformed", "__metadata__.mypizzajoint.crust": "Unsupported" });
+});

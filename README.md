@@ -159,6 +159,8 @@ Loading restores the same ordered groups, entry order, roles and subject IDs. Yo
 
 **Default role and alias.** The same node's optional `role` (a pick list of the roles) and `alias` are stored in the pack. **Add RefPack**'s role defaults to `from pack`, which uses the stored role, and an empty alias uses the stored alias; choosing a role or typing an alias there still overrides them, so a pack can be reused in another role. `(unchanged)` keeps what the pack already stores, `(none)` removes it. A pack without a stored role needs an explicit role on Add RefPack. Saved workflows keep the roles they set.
 
+**Pack metadata.** The stored role and alias are key/value pairs in the pack file's safetensors header, next to the `bexplains_refpack` manifest: `refpacks.default_role` and `refpacks.default_alias`. Values are text, so they can be read or changed by rewriting the header, without a VAE. Keys that RefPacks itself uses start with `refpacks.`, and model-specific ones with `refpacks.<model>.` (for example `refpacks.h3.`). Extensions and local installs should use their own prefix to avoid conflicts; their keys are kept when a pack is labelled and saved again. Packs saved with the first version of this feature, which stored `default_role` and `default_alias` in the manifest, are still read, and saving them again moves the values to the new keys.
+
 Receivers decide what to do with labels; packs without labels compile exactly as before. The H3 collection treats a label as a *view* when it contains `view`, `profile`, `angle`, `full body`, `portrait` or `headshot`, and as a close-up *detail* otherwise; start the label with `view:` or `detail:` to choose.
 
 ## Node reference

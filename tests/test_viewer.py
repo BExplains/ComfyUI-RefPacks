@@ -18,7 +18,7 @@ import torch
 import test_refpacks as h
 from bexplains_refpacks import viewer
 from bexplains_refpacks.viewer_chain import chain_reference
-from bexplains_refpacks.core import merge_bundles
+from bexplains_refpacks.core import merge_bundles, set_defaults
 
 
 class ViewerTests(unittest.TestCase):
@@ -41,6 +41,13 @@ class ViewerTests(unittest.TestCase):
         self.assertEqual(snapshot.read(low+header_length+8, high+header_length+8), data[low+header_length+8:high+header_length+8])
         with self.assertRaisesRegex(LookupError, 'released'):
             snapshot.read(0, snapshot.size)
+
+    def test_pack_metadata_goes_in_the_virtual_header(self):
+        pack = set_defaults(h.pack(), 'pose', 'Dip')
+        snapshot = viewer.Snapshot(pack)
+        header = json.loads(snapshot.header[8:])['__metadata__']
+        self.assertEqual((header['refpacks.default_role'], header['refpacks.default_alias']), ('pose', 'Dip'))
+        self.assertNotIn('metadata', json.loads(header['bexplains_refpack']))
 
     def test_node_wrapper_preserves_outputs_widgets_and_existing_ui(self):
         node = h.nodes.BExplainsInspectRefPacks()
@@ -169,8 +176,8 @@ class ViewerRoutesTests(unittest.IsolatedAsyncioTestCase):
         first, second = h.pack(name='Person'), h.pack(count=2, name='Clothes')
         paths = [h.nodes.ROOT / name for name in ('chain-person.safetensors', 'chain-clothes.safetensors')]
         h.storage.save_pack(first, paths[0])
-        h.storage.save_pack(second, paths[1])
-        recipe = {'op': 'add', 'role': 'outfit', 'alias': 'Clothes',
+        h.storage.save_pack(set_defaults(second, 'outfit', 'Clothes'), paths[1])
+        recipe = {'op': 'add', 'role': 'from pack', 'alias': '',
                   'pack': {'op': 'file', 'kind': 'asset', 'filename': paths[1].name},
                   'references': {'op': 'add', 'role': 'character', 'alias': 'Person',
                                  'pack': {'op': 'file', 'kind': 'asset', 'filename': paths[0].name}}}

@@ -7,7 +7,7 @@ import tempfile
 from safetensors import safe_open
 from safetensors.torch import save_file
 
-from .core import FORMAT, VERSION, validate_pack, validate_references
+from .core import FORMAT, VERSION, validate_pack, validate_references, with_header_metadata
 
 META_KEY = "bexplains_refpack"
 
@@ -18,7 +18,9 @@ def save_pack(pack, destination, overwrite=False):
     destination.parent.mkdir(parents=True, exist_ok=True)
     if destination.exists() and not overwrite:
         raise ValueError(f"{destination.name} already exists. Enable overwrite or choose a different name.")
-    tensors, manifest = {}, {k: v for k, v in pack.items() if k != "entries"}
+    tensors = {}
+    manifest = with_header_metadata({k: v for k, v in pack.items() if k != "entries"}, {})
+    header = manifest.pop("metadata", {})  # key/value pairs go in the header beside the manifest
     manifest["entries"] = []
     for i, e in enumerate(pack["entries"]):
         record = {k: v for k, v in e.items() if k not in ("latent", "vision", "audio_latent")}
@@ -29,12 +31,13 @@ def save_pack(pack, destination, overwrite=False):
             tensors[key] = e[field].detach().cpu().contiguous().clone()
             record[field + "_key"] = key
         manifest["entries"].append(record)
-    return _write_container(tensors, {META_KEY: json.dumps(manifest, ensure_ascii=False)}, destination, overwrite)
+    return _write_container(tensors, {**header, META_KEY: json.dumps(manifest, ensure_ascii=False)}, destination, overwrite)
 
 
 def load_pack(source):
     with safe_open(str(source), framework="pt", device="cpu") as f:
-        raw = (f.metadata() or {}).get(META_KEY)
+        header = f.metadata() or {}
+        raw = header.get(META_KEY)
         if raw is None:
             raise ValueError("This is not a BExplains RefPack. For an older RefMod, use Import H3 RefMod and save the converted pack once.")
         manifest = json.loads(raw)
@@ -50,7 +53,7 @@ def load_pack(source):
                 e[field] = f.get_tensor(key).clone()
             entries.append(e)
     manifest["entries"] = entries
-    return validate_pack(manifest)
+    return validate_pack(with_header_metadata(manifest, header))
 
 
 REFERENCES_META_KEY = "bexplains_references"

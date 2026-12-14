@@ -39,6 +39,11 @@ function json(source, location) {
   return data;
 }
 
+const packKeys = {
+  "refpacks.default_role": value => validRoles.includes(value) || ["pose", "keyframe"].includes(value),
+  "refpacks.default_alias": value => /^[^<>\n]{1,64}$/.test(value.trim()),
+};
+
 function fields(record, known, path, add) {
   for (const [key, value] of Object.entries(record)) {
     const name = path + "." + key;
@@ -82,8 +87,15 @@ export async function inspect(file) {
   fields(manifest, ["format", "version", ...common, ...(bundle ? ["references"] : ["entries", "role", "role_id", "subject_id", "address", "addressing"])], "manifest", add);
   if (typeof manifest.name !== "string" || !manifest.name.trim()) add("Notice", "manifest.name", "No saved name. The filename is shown.");
   const extra = Object.fromEntries(Object.entries(metadata).filter(([name]) => name !== key));
-  for (const [name, value] of Object.entries(extra)) add(typeof value === "string" ? "Unsupported" : "Malformed", "__metadata__." + name,
-    typeof value === "string" ? "Additional metadata is available in Raw metadata." : "Safetensors metadata values must be strings.");
+  for (const [name, value] of Object.entries(extra)) {
+    // Official pack keys (refpacks.*) that this version knows: a stored default role and alias.
+    if (!bundle && typeof value === "string" && Object.hasOwn(packKeys, name)) {
+      if (!packKeys[name](value)) add("Malformed", "__metadata__." + name, "Unknown value " + JSON.stringify(value) + ".");
+      continue;
+    }
+    add(typeof value === "string" ? "Unsupported" : "Malformed", "__metadata__." + name,
+      typeof value === "string" ? "Additional metadata is available in Raw metadata." : "Safetensors metadata values must be strings.");
+  }
 
   const tensors = new Map();
   const ranges = [];

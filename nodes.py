@@ -3,7 +3,7 @@ import time
 from pathlib import Path
 import torch
 import folder_paths
-from .core import FORMAT, VERSION, ROLES, add_pack, validate_pack, merge_bundles, set_labels, set_defaults, FROM_PACK, KEEP, CLEAR
+from .core import FORMAT, VERSION, ROLES, add_pack, validate_pack, merge_bundles, set_labels, set_defaults, FROM_PACK, KEEP, CLEAR, ROLE_KEY, ALIAS_KEY, pack_metadata
 from .storage import load_pack, save_pack, load_references, save_references, REFERENCES_SUFFIX
 from .diagnostics import log
 CATEGORY = "BExplains/RefPacks"
@@ -179,8 +179,9 @@ class BExplainsLabelRefPack:
 
     def label(self, refpack, labels, role=KEEP, alias=""):
         result = set_defaults(set_labels(refpack, labels), role, alias)
-        text = "\n".join([f"Default role: {result.get('default_role') or '(none)'} | alias: "
-                           + (f"<{result['default_alias']}>" if result.get("default_alias") else "(none)")]
+        stored = pack_metadata(result)
+        text = "\n".join([f"Default role: {stored.get(ROLE_KEY) or '(none)'} | alias: "
+                           + (f"<{stored[ALIAS_KEY]}>" if stored.get(ALIAS_KEY) else "(none)")]
                           + [f"{i + 1}. {e['kind']}: {e.get('label') or '(no label)'}" for i, e in enumerate(result["entries"])])
         return {"ui": {"text": [text]}, "result": (result,)}
 

@@ -3,7 +3,7 @@ import json
 import struct
 from pathlib import Path
 
-from .core import _add_pack_metadata, _merge_bundle_metadata, validate_aliases
+from .core import _add_pack_metadata, _merge_bundle_metadata, validate_aliases, with_header_metadata
 from .viewer import MAX_READ, TensorRange, get_snapshot
 
 
@@ -44,6 +44,8 @@ def read_reference(source):
                 if type(start) is not int or type(end) is not int or not 0 <= start <= end <= size-8-length:
                     raise ValueError("Tensor offsets exceed the source pack.")
                 entry[field] = TensorRange(source, start+8+length, end+8+length, record["dtype"], record["shape"])
+    if expected == "bexplains.refpack":
+        with_header_metadata(value, metadata)
     if isinstance(source, Path) and expected == "bexplains.refpack":
         value["source_file"] = source.name
     return value
