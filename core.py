@@ -5,7 +5,7 @@ import torch
 
 FORMAT = "bexplains.refpack"
 VERSION = 1
-ROLES = ("subject", "character", "item", "video", "motion", "outfit", "location", "reference", "audio", "style")
+ROLES = ("subject", "character", "item", "video", "motion", "outfit", "location", "reference", "audio", "style", "picture")
 SUBJECT_ROLES = ("subject", "character", "item")
 # Native H3 prompt controls must never be claimed by workflow reference aliases.
 H3_CONTROL_TAG_NAMES = frozenset(("d", "/d", "scenetrans", "cutoff"))
@@ -116,7 +116,7 @@ def _add_pack_metadata(pack, references=None, role="subject", role_id=0, alias="
         return references
     if role not in ROLES:
         raise ValueError("Unknown reference role.")
-    if role in ("subject", "character", "item", "outfit", "location", "style") and any(e["kind"] != "image" for e in pack["entries"]):
+    if role in ("subject", "character", "item", "outfit", "location", "style", "picture") and any(e["kind"] != "image" for e in pack["entries"]):
         raise ValueError(f"A {role} pack must contain images, not a video.")
     if role in ("video", "motion") and any(e["kind"] != "video" for e in pack["entries"]):
         raise ValueError(f"The {role} role requires video references.")

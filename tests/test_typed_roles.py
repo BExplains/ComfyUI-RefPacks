@@ -9,6 +9,57 @@ common=__import__(h.shared_package.__name__+'.core',fromlist=['unused'])
 
 
 class TypedRoleTests(unittest.TestCase):
+    def test_reference_role_resolves_media_slots_and_inspector_agrees(self):
+        refs=common.add_pack(h.pack(name='foyer'),role='location')
+        refs=common.add_pack(h.pack(name='family'),refs,'reference')
+        refs=common.add_pack(h.pack('video',name='movement'),refs,'reference')
+        refs=common.add_pack(h.audio_pack(),refs,'reference')
+        prompt='<Reference 1> moves as in <Reference 2>, with <Reference 3>.'
+        selected,resolved,_=h.core.select_references(refs,prompt,True)
+        self.assertEqual([g['name'] for g in selected['groups']],['family','movement',refs['groups'][3]['name']])
+        self.assertEqual(resolved,'<Picture 1> moves as in <Video 1>, with <Audio 1>.')
+        compiled=h.core.assemble(refs,prompt,'h3_video')[0]
+        self.assertIn('<Picture 2> moves as in <Video 1>, with <Audio 1>.',compiled)
+        inspected=h.nodes.BExplainsInspectRefPacks().inspect(refs,prompt,'H3 Video')['result']
+        self.assertIn('<Reference 1> -> <Picture 2>',inspected[1])
+        self.assertIn('<Reference 2> -> <Video 1>',inspected[1])
+        self.assertIn('<Reference 3> -> <Audio 1>',inspected[1])
+        self.assertEqual(inspected[2],compiled)
+        shot=h.nodes.BExplainsH3RefPackConditioning().compile(
+            h.FakeModel(True),h.RecordingClip(),refs,'Family seen in <Reference 1>.','',64,64,1,False,
+            log_performance=False,use_only_referenced=True)
+        self.assertEqual(len(shot[1][0][1]['minimax_refs']),1)
+        self.assertIn('<Picture 1>',shot[4])
+        with self.assertRaisesRegex(ValueError,'missing <Reference 4>'):
+            h.core.assemble(refs,'<Reference 4>','h3_video')
+
+    def test_reference_role_expands_every_entry_in_its_group(self):
+        refs=common.add_pack(h.pack(name='foyer'),role='location')
+        refs=common.add_pack(h.pack(name='details',count=2),refs,'reference')
+        selected,prompt,_=h.core.select_references(refs,'<reference 1> shows details.',True)
+        self.assertEqual(len(selected['groups']),1)
+        self.assertEqual(prompt,'<Picture 1> and <Picture 2> shows details.')
+        compiled=h.core.assemble(refs,'<Reference 1> shows details.','h3_image')[0]
+        self.assertIn('<Picture 2> and <Picture 3> shows details.',compiled)
+
+    def test_picture_role_is_image_only_and_uses_native_picture_slots(self):
+        refs=common.add_pack(h.pack(name='foyer'),role='location')
+        refs=common.add_pack(h.pack(name='family',count=2),refs,'picture')
+        self.assertIn('picture',h.shared_package.nodes.BExplainsAddRefPack.INPUT_TYPES()['required']['role'][0])
+        for pack in (h.pack('video'),h.audio_pack()):
+            with self.assertRaisesRegex(ValueError,'must contain images'):
+                common.add_pack(pack,role='picture')
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/'pictures.references.safetensors'
+            h.storage.save_references(refs,path)
+            loaded=h.storage.load_references(path)
+        self.assertEqual(loaded['groups'][1]['role'],'picture')
+        selected,resolved,_=h.core.select_references(loaded,'<Picture 3> in <Location 1>',True)
+        self.assertEqual([g['role'] for g in selected['groups']],['location','picture'])
+        self.assertEqual(resolved,'<Picture 3> in <Location 1>')
+        inspected=h.nodes.BExplainsInspectRefPacks().inspect(loaded,'<Picture 3> in <Location 1>','H3 Image')['result']
+        self.assertIn('picture 1 -> <Picture 2>, <Picture 3>',inspected[1])
+
     def test_style_resolves_actual_pictures_in_both_h3_formats(self):
         refs=common.add_pack(h.pack(name='person'),role='character')
         refs=common.add_pack(h.pack(name='painting',count=2),refs,'style')

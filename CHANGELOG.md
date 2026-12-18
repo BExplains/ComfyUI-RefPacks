@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.2 — 2026-12-18
+
+- Add an image-only `picture` role for generic still images addressed by native `<Picture n>` slots. The existing `reference` role remains available for any supported media kind; the H3 companion resolves `<Reference n>` to its actual native slots.
+
 ## 1.4.1 — 2026-12-14
 
 - Open RefPack Viewer from Load RefPack or after a successful Save RefPack to set or clear Default Alias and Default Role on a saved pack.

@@ -141,14 +141,14 @@ class BExplainsAddRefPack:
     @classmethod
     def INPUT_TYPES(cls):
         return {"required": {"refpack": (PACK_TYPE,), "role": (list(ROLES),
-                    {"tooltip": "character = person; item = object; subject = generic subject. These create subject definitions. motion/video require video references. H3 resolves Character/Item aliases to Subject IDs and Motion aliases to Video IDs. style = visual aesthetic, addressed as <Style N> by H3; reference = general-purpose pictures without prescribed semantics."})},
+                    {"tooltip": "character = person; item = object; subject = generic subject. These create subject definitions. motion/video require video references. H3 resolves Character/Item aliases to Subject IDs and Motion aliases to Video IDs. style = visual aesthetic; picture = generic image, addressed by its <Picture N> slot; reference = any media type, addressed by <Reference N> in H3."})},
                 "optional": {"references": (SET_TYPE,), "alias": ("STRING", {"default": "", "tooltip": "Optional unique name, e.g. Mai or The Coffeeshop. Use <Mai> in H3 shot prompts. Case-insensitive; omit angle brackets here. Native H3 names d, /d, scenetrans and cutoff are reserved. Stored in the workflow, not saved bundle files."})}}
     RETURN_TYPES = (SET_TYPE,)
     RETURN_NAMES = ("references",)
     FUNCTION = "add"
     CATEGORY = CATEGORY
 
-    DESCRIPTION = "Append saved or temporary references. Use role reference for general-purpose pictures: style, objects, lighting or any other use. They become <Picture N> without prescribed semantics. Character, Item and Motion have their own alias counters. Subject IDs are shared across subject, character and item groups and remain stable when more packs are appended."
+    DESCRIPTION = "Append saved or temporary references. Use picture for generic images addressed by their native <Picture N> slots, or reference for any media type addressed by <Reference N> in H3. Character, Item and Motion have their own alias counters. Subject IDs are shared across subject, character and item groups and remain stable when more packs are appended."
 
     def add(self, refpack, role, role_id=0, references=None, alias=""):
         # Accept a stale role_id keyword from old API prompts for compatibility,

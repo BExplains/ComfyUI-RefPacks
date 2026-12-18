@@ -13,7 +13,7 @@ RefPacks stores cached image, video and audio reference data together with the m
 
 This is the shared package. Model-specific preparation and prompting belong in separate collections, starting with **[MiniMax H3 RefPacks](https://github.com/BExplains/ComfyUI-MiniMax-H3-RefPacks)**. Installing the H3 collection is optional unless you want to use H3 nodes or workflows.
 
-**Version 1.4.1.** The included Flux 2 and LTXV 0.9.8 adapters are **experimental testing integrations, not officially supported model integrations**. Publishing the shared package does not change their validation status.
+**Version 1.4.2.** The included Flux 2 and LTXV 0.9.8 adapters are **experimental testing integrations, not officially supported model integrations**. Publishing the shared package does not change their validation status.
 
 ## Contents
 
@@ -221,14 +221,17 @@ Both VAE inputs are optional. Leave them disconnected for metadata-only inspecti
 | `outfit` | Images | Clothing reference |
 | `location` | Images | Environment or architecture reference |
 | `style` | Images | Visual aesthetic, colors, lighting and rendering style; addressed as `<Style n>` in H3 |
-| `reference` | Images or other valid pack entries | General reference material without a prescribed subject definition |
+| `picture` | Images | Generic still images, addressed by their native `<Picture n>` slots in H3 |
+| `reference` | Images, video or audio | General material addressed as `<Reference n>` in H3; expands to the group's actual Picture, Video or Audio slots |
 | `video` | Video | General source-video reference |
 | `motion` | Video | Motion, poses and temporal structure |
 | `audio` | Audio | Audio reference |
 
 Character and Item alias counters are independent, but their native Subject IDs share a stable namespace with generic subjects. Legacy Subject IDs remain reserved. Saved reference sets retain these IDs.
 
-Roles describe the reference set. Their interpretation depends on the receiving integration: **H3 expands Character/Item/Motion aliases; the experimental Flux/LTX receivers do not run the H3 compiler**.
+Roles describe the reference set. Their interpretation depends on the receiving integration: **H3 expands role tags such as Character, Motion and Reference; the experimental Flux/LTX receivers do not run the H3 compiler**.
+
+`<Reference n>` numbers reference groups, not individual media entries. One group with several entries expands to all of its native slots. `<Picture n>` numbers individual image entries across the complete chain, including images in other roles. Use the inspector's final mapping when composing a shot prompt. Raw structured H3 prompts use native slots directly.
 
 ## Prompting and JSON
 
@@ -336,7 +339,7 @@ Individual assets contain cached tensors and metadata such as `target`, `source_
 
 The scene container embeds the complete tensor data plus an ordered JSON manifest, including collection name, group names, roles, IDs, encoder provenance, source labels and entry metadata. No ZIP extraction, external pack links or separate sidecar file is needed. Tensors are saved losslessly on CPU without pickle.
 
-The application version **1.4.1** is separate from the on-disk format versions.
+The application version **1.4.2** is separate from the on-disk format versions.
 
 ### Named references and per-shot selection
 
