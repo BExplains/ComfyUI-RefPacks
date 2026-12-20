@@ -13,7 +13,7 @@ RefPacks stores cached image, video and audio reference data together with the m
 
 This is the shared package. Model-specific preparation and prompting belong in separate collections, starting with **[MiniMax H3 RefPacks](https://github.com/BExplains/ComfyUI-MiniMax-H3-RefPacks)**. Installing the H3 collection is optional unless you want to use H3 nodes or workflows.
 
-**Version 1.4.2.** The included Flux 2 and LTXV 0.9.8 adapters are **experimental testing integrations, not officially supported model integrations**. Publishing the shared package does not change their validation status.
+**Version 1.4.3.** The included Flux 2 and LTXV 0.9.8 adapters are **experimental testing integrations, not officially supported model integrations**. Publishing the shared package does not change their validation status.
 
 ## Contents
 
@@ -182,8 +182,10 @@ The metadata inspector lists names, roles, model targets, source labels, encoder
 
 | Display name / internal ID | Purpose |
 | --- | --- |
-| **Encode Image Refpack** / `BExplainsEncodeImageReferences` | Encode each input batch image separately with the chosen model family's VAE. Inputs: `vae`, `images`, `model_family`, `name`, `width`, `height`. Output: `refpack`. |
-| **Encode Video Refpack** / `BExplainsEncodeVideoReference` | Prepare an LTXV video-prefix guide. Inputs: `vae`, `frames`, `model_family`, `name`, source `fps`, `width`, `height`. Pads the final frame to the adapter's temporal grid. Output: `refpack`. |
+| **Encode Image Refpack** / `BExplainsEncodeImageReferences` | Encode each input batch image separately with the chosen model family's VAE. Inputs: `vae`, optional `images`, `model_family`, `name`, `width`, `height`. Output: `refpack` or no pack when disconnected. |
+| **Encode Video Refpack** / `BExplainsEncodeVideoReference` | Prepare an LTXV video-prefix guide. Inputs: `vae`, optional `frames`, `model_family`, `name`, source `fps`, `width`, `height`. Pads the final frame to the adapter's temporal grid. Output: `refpack` or no pack when disconnected. |
+
+Leave an encoder's media input disconnected to skip that branch of a subgraph. The encoder returns no pack without calling the VAE; a following Add RefPack passes its existing reference chain through unchanged. Connected but invalid or empty media still raises an error.
 
 These shared preparation adapters currently target Flux 2 images and LTXV 0.9.8 image/video guides for testing. Use the separate H3 preparation nodes for H3 assets.
 
@@ -339,7 +341,7 @@ Individual assets contain cached tensors and metadata such as `target`, `source_
 
 The scene container embeds the complete tensor data plus an ordered JSON manifest, including collection name, group names, roles, IDs, encoder provenance, source labels and entry metadata. No ZIP extraction, external pack links or separate sidecar file is needed. Tensors are saved losslessly on CPU without pickle.
 
-The application version **1.4.2** is separate from the on-disk format versions.
+The application version **1.4.3** is separate from the on-disk format versions.
 
 ### Named references and per-shot selection
 

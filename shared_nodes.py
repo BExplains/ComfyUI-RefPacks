@@ -61,17 +61,20 @@ def _entries(references, target):
 class BExplainsEncodeImageReferences:
     @classmethod
     def INPUT_TYPES(cls):
-        return {"required": {"vae": ("VAE",), "images": ("IMAGE",),
+        return {"required": {"vae": ("VAE",),
             "model_family": ([name for name, adapter in ADAPTERS.items() if "image" in getattr(adapter, "REFERENCE_KINDS", ("image",))],), "name": ("STRING", {"default": "reference"}),
             "width": ("INT", {"default": 1024, "min": 64, "max": 8192, "step": 16}),
-            "height": ("INT", {"default": 1024, "min": 64, "max": 8192, "step": 16})}}
+            "height": ("INT", {"default": 1024, "min": 64, "max": 8192, "step": 16})},
+            "optional": {"images": ("IMAGE",)}}
     RETURN_TYPES = (PACK_TYPE,)
     RETURN_NAMES = ("refpack",)
     FUNCTION = "encode"
     CATEGORY = CATEGORY
-    DESCRIPTION = "Prepare one cached entry per image with the selected model family's VAE. Flux 2 and LTXV use different latent formats. For LTXV, match the final video resolution. H3 preparation is in its separate collection."
+    DESCRIPTION = "Prepare one cached entry per image with the selected model family's VAE. A disconnected image input returns no pack for optional subgraph branches. Flux 2 and LTXV use different latent formats. For LTXV, match the final video resolution. H3 preparation is in its separate collection."
 
-    def encode(self, vae, images, model_family, name, width, height):
+    def encode(self, vae, images=None, model_family=None, name="reference", width=1024, height=1024):
+        if images is None:
+            return (None,)
         adapter = ADAPTERS[model_family]
         _canvas(width, height, adapter.MULTIPLE)
         _check_vae(vae, adapter)
@@ -82,19 +85,22 @@ class BExplainsEncodeImageReferences:
 class BExplainsEncodeVideoReference:
     @classmethod
     def INPUT_TYPES(cls):
-        return {"required": {"vae": ("VAE",), "frames": ("IMAGE",),
+        return {"required": {"vae": ("VAE",),
             "model_family": ([name for name, adapter in ADAPTERS.items() if "video" in getattr(adapter, "REFERENCE_KINDS", ())],),
             "name": ("STRING", {"default": "video_reference"}),
             "fps": ("FLOAT", {"default": 25.0, "min": 1.0, "max": 120.0}),
             "width": ("INT", {"default": 768, "min": 64, "max": 8192, "step": 32}),
-            "height": ("INT", {"default": 512, "min": 64, "max": 8192, "step": 32})}}
+            "height": ("INT", {"default": 512, "min": 64, "max": 8192, "step": 32})},
+            "optional": {"frames": ("IMAGE",)}}
     RETURN_TYPES = (PACK_TYPE,)
     RETURN_NAMES = ("refpack",)
     FUNCTION = "encode"
     CATEGORY = CATEGORY
-    DESCRIPTION = "Prepare an LTXV leading-video guide once. Pad the final frame to the 8n+1 grid. This is prefix conditioning, not arbitrary motion transfer."
+    DESCRIPTION = "Prepare an LTXV leading-video guide once. A disconnected frame input returns no pack for optional subgraph branches. Pad the final frame to the 8n+1 grid. This is prefix conditioning, not arbitrary motion transfer."
 
-    def encode(self, vae, frames, name, fps, width, height, model_family="LTXV 0.9.8"):
+    def encode(self, vae, frames=None, name="video_reference", fps=25.0, width=768, height=512, model_family="LTXV 0.9.8"):
+        if frames is None:
+            return (None,)
         adapter = ADAPTERS[model_family]
         if "video" not in getattr(adapter, "REFERENCE_KINDS", ()):
             raise ValueError("This adapter cannot encode video references.")

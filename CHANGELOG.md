@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.3 — 2026-12-19
+
+- Make the shared image and video encoder media sockets optional. Disconnected inputs return no pack without VAE encoding, so subgraph branches can feed Add RefPack directly.
+
 ## 1.4.2 — 2026-12-18
 
 - Add an image-only `picture` role for generic still images addressed by native `<Picture n>` slots. The existing `reference` role remains available for any supported media kind; the H3 companion resolves `<Reference n>` to its actual native slots.

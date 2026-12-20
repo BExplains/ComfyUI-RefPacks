@@ -64,6 +64,20 @@ def setUpModule():
 
 
 class ReceiverTests(unittest.TestCase):
+    def test_disconnected_shared_encoder_inputs_return_no_pack(self):
+        image=nodes.BExplainsEncodeImageReferences()
+        video=nodes.BExplainsEncodeVideoReference()
+        self.assertNotIn('images',image.INPUT_TYPES()['required'])
+        self.assertIn('images',image.INPUT_TYPES()['optional'])
+        self.assertNotIn('frames',video.INPUT_TYPES()['required'])
+        self.assertIn('frames',video.INPUT_TYPES()['optional'])
+        vae=VAE('Flux 2')
+        self.assertEqual(image.encode(vae,model_family='Flux 2',name='unused',width=64,height=64),(None,))
+        self.assertEqual(video.encode(vae,name='unused',fps=25,width=64,height=64),(None,))
+        self.assertEqual(vae.calls,[])
+        refs=common.add_pack(h.pack(),role='character')
+        self.assertIs(common.add_pack(image.encode(vae,model_family='Flux 2')[0],refs),refs)
+
     def prepare(self, family, count=1):
         vae=VAE(family)
         pack=nodes.BExplainsEncodeImageReferences().encode(vae,torch.rand(count,64,64,3),family,'reference',64,64)[0]
