@@ -223,6 +223,7 @@ Both VAE inputs are optional. Leave them disconnected for metadata-only inspecti
 | `outfit` | Images | Clothing reference |
 | `location` | Images | Environment or architecture reference |
 | `style` | Images | Visual aesthetic, colors, lighting and rendering style; addressed as `<Style n>` in H3 |
+| `pose` | Images | A body pose to transfer (body arrangement, contacts, balance); addressed as `<Pose n>` in H3 |
 | `picture` | Images | Generic still images, addressed by their native `<Picture n>` slots in H3 |
 | `reference` | Images, video or audio | General material addressed as `<Reference n>` in H3; expands to the group's actual Picture, Video or Audio slots |
 | `video` | Video | General source-video reference |
