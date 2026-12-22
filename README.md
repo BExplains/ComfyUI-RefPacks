@@ -223,6 +223,7 @@ Both VAE inputs are optional. Leave them disconnected for metadata-only inspecti
 | `outfit` | Images | Clothing reference |
 | `location` | Images | Environment or architecture reference |
 | `style` | Images | Visual aesthetic, colors, lighting and rendering style; addressed as `<Style n>` in H3 |
+| `keyframe` | Images | Concrete frames of the clip: the first frame, last frame or a keyframe of a shot; addressed as `<Keyframe n>` in H3. Each image's label gives its position (`first`, `last of shot 2`, `keyframe of shot 1: …`) |
 | `picture` | Images | Generic still images, addressed by their native `<Picture n>` slots in H3 |
 | `reference` | Images, video or audio | General material addressed as `<Reference n>` in H3; expands to the group's actual Picture, Video or Audio slots |
 | `video` | Video | General source-video reference |
