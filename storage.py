@@ -8,6 +8,7 @@ from safetensors import safe_open
 from safetensors.torch import save_file
 
 from .core import FORMAT, VERSION, validate_pack, validate_references
+from .defaults import edit_lock, preserve_defaults
 
 META_KEY = "bexplains_refpack"
 
@@ -29,7 +30,10 @@ def save_pack(pack, destination, overwrite=False):
             tensors[key] = e[field].detach().cpu().contiguous().clone()
             record[field + "_key"] = key
         manifest["entries"].append(record)
-    return _write_container(tensors, {META_KEY: json.dumps(manifest, ensure_ascii=False)}, destination, overwrite)
+    with edit_lock:
+        if overwrite and destination.is_file():
+            preserve_defaults(destination, manifest)
+        return _write_container(tensors, {META_KEY: json.dumps(manifest, ensure_ascii=False)}, destination, overwrite)
 
 
 def load_pack(source):

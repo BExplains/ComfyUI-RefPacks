@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { nodeFile } from "../web/viewer/bridge.mjs";
 import { installDefaults, suggest, savedAsset } from "../web/viewer/defaults.mjs";
 
 const app = {};
@@ -36,3 +37,18 @@ source._refpacksSaved = "actual.safetensors";
 assert.equal(savedAsset(source, app), "actual.safetensors");
 await suggest(source, app, api, null, {alias: "Ignored", role: "style"});
 assert.deepEqual([alias.value, role.value], ["Typed", "style"]);
+
+// Closing the viewer removes its iframe while the edit may still be in flight.
+globalThis.location = new URL("http://localhost/refpacks/viewer/index.html");
+const calls = [];
+globalThis.fetch = async (url, options) => {
+  calls.push({url, options});
+  return Response.json({});
+};
+const file = await nodeFile("?kind=asset&filename=mai.safetensors");
+const change = {field: "role", value: "character", revision: "1"};
+await file.defaults(change);
+const edit = calls.at(-1);
+assert.equal(edit.url.pathname, "/refpacks/inspect/defaults");
+assert.equal(edit.options.keepalive, true);
+assert.deepEqual(JSON.parse(edit.options.body), change);

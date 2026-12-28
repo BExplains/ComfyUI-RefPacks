@@ -15,7 +15,7 @@ export async function nodeFile(query) {
     async defaults(change) {
       if (source.get("kind") !== "asset" || source.has("token")) return;
       const response = await fetch(new URL("defaults?" + source, root), change
-        ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(change) }
+        ? { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify(change) }
         : { cache: "no-store" });
       if (!response.ok) throw new Error(await response.text());
       return response.json();

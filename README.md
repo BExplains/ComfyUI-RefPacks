@@ -155,7 +155,7 @@ Loading restores the same ordered groups, entry order, roles and subject IDs. Yo
 
 ### Optional defaults for a saved pack
 
-Open the Viewer from Load RefPack or after a successful Save RefPack. Under **Defaults**, edit **Default Alias** or **Default Role** and save. Clear a value to remove that suggestion. Editing rewrites the file atomically, copying the existing tensor bytes without a VAE. Allow enough free space for a temporary copy. The Save node’s Overwrite switch controls full saves, which can replace these edits.
+Open the Viewer from Load RefPack or after a successful Save RefPack. Under **Defaults**, edit **Default Alias** or **Default Role** and save. Clear a value to remove that suggestion. Editing rewrites the file atomically, copying the existing tensor bytes without a VAE. Allow enough free space for a temporary copy. **Save RefPack** preserves the saved alias and compatible role when overwriting a file. Defaults supplied by the incoming pack take precedence.
 
 Selecting a file on Load or directly connecting Load or Save to Add RefPack fills available defaults into the existing widgets. Editing a default in the Viewer updates that field on directly connected Add nodes. Missing or empty values leave the corresponding widget alone. Connected inputs take precedence. Edit or clear the widgets freely. Running or restoring a workflow uses its own values.
 

@@ -49,3 +49,24 @@ class DefaultTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             defaults(self.path, dict(field="alias", value="Late", revision=initial))
         self.assertEqual(self.path.read_bytes(), content)
+
+    def test_overwrite_keeps_viewer_defaults_and_respects_cleared_values(self):
+        self.edit("alias", "Mai")
+        self.edit("role", "character")
+        replacement = h.pack(count=3)
+        h.storage.save_pack(replacement, self.path, overwrite=True)
+        self.assertEqual(defaults(self.path)["values"], {"alias": "Mai", "role": "character"})
+        self.assertEqual(len(h.storage.load_pack(self.path)["entries"]), 3)
+        self.assertNotIn("custom_metadata", replacement)
+        self.edit("alias", "")
+        h.storage.save_pack(replacement, self.path, overwrite=True)
+        self.assertEqual(defaults(self.path)["values"], {"role": "character"})
+
+    def test_overwrite_respects_incoming_metadata_and_media_kind(self):
+        self.edit("alias", "Mai")
+        self.edit("role", "character")
+        replacement = h.pack("video")
+        replacement["custom_metadata"] = {"refpacks.default_alias": "Walk", "studio.id": 7}
+        h.storage.save_pack(replacement, self.path, overwrite=True)
+        self.assertEqual(defaults(self.path)["values"], {"alias": "Walk"})
+        self.assertEqual(h.storage.load_pack(self.path)["custom_metadata"], replacement["custom_metadata"])
