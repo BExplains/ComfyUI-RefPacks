@@ -4,14 +4,14 @@ import os
 import shutil
 import struct
 import tempfile
-from threading import Lock
+from threading import RLock
 
 from .core import ROLES, validate_aliases
 from .viewer import MAX_READ
 from .viewer_chain import read_reference
 
 KEYS = {"role": "refpacks.default_role", "alias": "refpacks.default_alias"}
-_edit_lock = Lock()
+edit_lock = RLock()
 
 
 def revision(path):
@@ -31,8 +31,25 @@ def choices(pack):
     return roles
 
 
+def preserve_defaults(path, manifest):
+    try:
+        saved = defaults(path)["values"]
+    except (ValueError, KeyError, TypeError):
+        # An explicit overwrite can replace a damaged file or a different format.
+        return
+    custom = manifest.get("custom_metadata", {})
+    for field, value in saved.items():
+        key = KEYS[field]
+        if key in custom or "default_" + field in manifest:
+            continue
+        if field == "role" and value not in choices(manifest):
+            continue
+        custom = {**custom, key: value}
+        manifest["custom_metadata"] = custom
+
+
 def defaults(path, change=None):
-    with _edit_lock:
+    with edit_lock:
         version = revision(path)
         roles = choices(read_reference(path))
         with path.open("rb") as source:
